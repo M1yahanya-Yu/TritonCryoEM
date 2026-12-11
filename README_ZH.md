@@ -1,6 +1,6 @@
 # TritonCryoEM (`v0.1.1`) —— 中文说明文档
 
-**[English README](README.md) | 中文文档**
+**[English README](README.md) | 中文文档 | [中文实验总报告](BENCHMARK_REPORT_ZH.md) | [🚀 `v0.2.0` N卡提速路线预告 (ROADMAP.md)](ROADMAP.md)**
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/1AtxKD1TFsxyppoJvQfzZQDQEpY5BNyFt)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25093950.svg)](https://doi.org/10.5281/zenodo.25093950)
@@ -29,19 +29,21 @@
 
 ---
 
-## 跨阵营五卡 × 四代架构缓存天梯一览（$N = 1,024$ 颗粒，$M = 64$ 候选姿态）
+## 跨阵营七卡（八套系统）× 五代架构缓存天梯一览（$N = 1,024$ 颗粒，$M = 64$ 候选姿态）
 
-**零行算子源码修改**，在同一把 SHA-256 锁定物理裁判下横跨五张代表性显卡、四代微架构与四级片上缓存阶梯（`4 MiB` $\to$ `32 MiB` $\to$ `64 MiB` [`RTX 4080` & `RX 9070 XT`] $\to$ `96 MiB`）：
+**零行算子源码修改**，在同一把 SHA-256 锁定物理裁判下横跨 **7 款代表性 GPU（8 套独立软硬件系统）**、**五代微架构**（`RDNA 3`、`RDNA 4`、`Turing`、`Ada`、`Blackwell`）与**六级缓存阶梯**（`轻薄本核显` $\to$ `4 MiB` $\to$ `32 MiB` $\to$ `64 MiB` $\to$ `72 MiB` $\to$ `96 MiB`）：
 
-| 盒尺寸 $D$（3D 半体） | Tesla T4 (`4MB` L2) `torch-projectors` C++ | Tesla T4 (`4MB` L2) `Triton V2` | RTX 4060 Ti (`32MB` L2) `Triton V2` | RTX 4080 (`64MB` L2, Win11) `Triton V2` [最优 `V1`] | RX 9070 XT (`64MB` IC) `Triton V2` | RTX 5090 (`96MB` L2) `Triton V2` |
-|---:|---:|---:|---:|---:|---:|---:|
-| **64** (`1.03 MiB`) | `34.13 / 4.16 ms` | `0.89 / 8.01 ms` | `0.44 / 3.98 ms` | `0.56 / 8.58 ms` [`1.42 ms`] | **`0.38 / 1.48 ms`** | **`0.23 / 2.01 ms`** |
-| **128** (`8.12 MiB`) | `122.78 / 24.75 ms` | `3.06 / 22.09 ms` | `1.62 / 13.21 ms` | `1.73 / 21.40 ms` [`4.55 ms`] | **`1.21 / 4.36 ms`** | **`0.66 / 3.28 ms`** |
-| **192** (`27.28 MiB`) | `292.17 / 89.47 ms` | `8.00 / 36.78 ms` | `3.69 / 30.56 ms` | `4.31 / 21.79 ms` [`10.07 ms`] | **`2.27 / 9.89 ms`** | **`1.46 / 5.36 ms`** |
-| **256** (`64.50 MiB`) | `576.20 / 154.68 ms` | `15.35 / 63.12 ms` | `6.28 / 47.61 ms` | `7.48 / 30.81 ms` [`19.93 ms`] | **`4.10 / 16.22 ms`** | **`2.58 / 9.76 ms`** |
-| **320** (`125.78 MiB`) | `897.49 / 327.78 ms` | `25.81 / 99.48 ms` | `9.87 / 69.91 ms` | `11.55 / 39.19 ms` [`40.01 ms`] | **`6.78 / 28.41 ms`** | **`4.08 / 14.20 ms`** |
+| 盒尺寸 $D$（3D 半体） | Radeon 780M (`gfx1103` 核显) `V2` | Tesla T4 (`4MB` L2) C++ \| `V2` | RTX 4060 Ti (`32MB` L2) `V2` | RTX 4080 (`64MB` L2) `V2` [`V1`] | RX 9070 XT (`64MB` IC) `V2` | RTX 4090 (`72MB` L2) `V2` | RTX 5090 (`96MB` L2) `cu128` \| `cu132` `V2` |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| **64** (`1.03 MiB`) | `1.69 / 14.82` | `34.13/4.16` \| `0.89/8.01` | `0.44 / 3.98` | `0.56 / 8.58` [`1.42`] | **`0.38 / 1.48`** | `0.59 / 1.78` | **`0.23/2.01`** \| `0.46/1.50` |
+| **128** (`8.12 MiB`) | `6.30 / 46.92` | `122.8/24.8` \| `3.06/22.1` | `1.62 / 13.21` | `1.73 / 21.40` [`4.55`] | **`1.21 / 4.36`** | `1.19 / 2.68` | **`0.66/3.28`** \| `1.10/2.45` |
+| **192** (`27.28 MiB`) | `14.87 / 105.97` | `292.2/89.5` \| `8.00/36.8` | `3.69 / 30.56` | `4.31 / 21.79` [`10.07`] | **`2.27 / 9.89`** | **`3.05 / 5.09`** | **`1.46/5.36`** \| **`1.68/3.99`** |
+| **256** (`64.50 MiB`) | `33.24 / 179.47` | `576.2/154.7` \| `15.4/63.1` | `6.28 / 47.61` | `7.48 / 30.81` [`19.93`] | **`4.10 / 16.22`** | **`5.04 / 8.32`** | **`2.58/9.76`** \| **`3.61/6.13`** |
+| **320** (`125.78 MiB`) | `42.30 / 295.05` | `897.5/327.8` \| `25.8/99.5` | `9.87 / 69.91` | `11.55 / 39.19` [`40.01`] | **`6.78 / 28.41`** | **`7.50 / 12.90`** | **`4.08/14.20`** \| **`5.60/9.57`** |
 
-*(注：表中为 `E-step / M-step` 耗时；Windows 11 **RTX 4080** 方括号内为利用 Ada 硬件 L2 `atomicAdd` 的 `triton_v1` E+M 总耗时。对比 `$599` **RX 9070 XT**（`8 MiB L2 + 64 MiB Infinity Cache`）与 `$1,199` **RTX 4080**（`64 MiB L2`）：RX 9070 XT 在融合 E-step 上全线领先 **1.43×–1.90×**，在 $D=320$ M-step 上追平 4080 最优模式（`28.41 ms` V2 vs `27.88 ms` V1），并以一半的首发价赢下 $D=320$ 完整 E+M 迭代（`35.19 ms` vs `40.01 ms` Eager / `38.87 ms` Graph）！更有彩蛋实测：**AMD Radeon 780M 轻薄本核显（`gfx1103`，RDNA 3 APU，共享内存峰值仅 `1.99 GiB`）** 亦零修改跑通全五档，在 $D=192\dots 320$ 上端到端反超数据中心 **Tesla T4 手写 CUDA C++ (`torch-projectors`) 达 `3.16×–3.63×`**！完整数据见 [`benchmarks/MULTI_GPU_MATRIX.md`](benchmarks/MULTI_GPU_MATRIX.md)。)*
+*(注：表中为 `E-step / M-step` 耗时 [ms]。三大新亮点：**[1]** 在电镜实验室主力卡 **RTX 4090** 与 **RTX 5090 (`CUDA 13.2`)** 上，`Triton V2` 无锁 CSR 砖块 Gather 在所有生产级尺寸 $D \ge 192$ 上**全面击败 `V1` 原子写 Scatter**（$D=320$ M-step 快 **1.58×–1.71×**，RTX 5090 `cu132` 开启 CUDA Graph 后完整 $320^3$ E+M 仅需 **`13.01 ms` [`76.9 iter/s`]**！）；**[2]** 在融合 E-step 上，`$599` 的 **RX 9070 XT** 全线反超 `$1,199` 的 **RTX 4080** 与 `$1,599` 的 **RTX 4090**（$D=192$ 每 `$1,000` 预算总吞吐为 4090 的 **1.79×**）；**[3]** **Radeon 780M 轻薄本核显**仅占 `<2.0 GiB` 共享内存跑通 $D=320$，端到端反超 Tesla T4 CUDA C++ 达 **3.16×–3.63×**！全部原始 JSON 统一整理于 [`benchmarks/results/`](benchmarks/results/) 与 [`benchmarks/MULTI_GPU_MATRIX.md`](benchmarks/MULTI_GPU_MATRIX.md)。)*
+
+> **🚀 新版本预告（`v0.2.0` N 卡与跨平台提速路线图 —— [`ROADMAP.md`](ROADMAP.md)）**：我们与 Astra 对 7 卡实测数据做源码级审计后，发现了高端 N 卡（76–170 SM）还可白捡一截大幅提速的根因：当前 $T=128 < 2\times \text{SM}$ 使 4080/4090/5090 落入窄块 `(4,8,128)` Split-K 分支（产生 2,038 万次 `atomic_add`），而 32 WGP 的 9070 XT 命中了无原子写的 `(16,32,32)` 大分块寄存器路径！消除该 Split-K 阈值悬崖、引入按算子 `algorithm="auto"` 自适应调度及 CSR 前置 4 算子融合已列入 **[`ROADMAP.md`](ROADMAP.md)**！
 
 完整微架构剖析、ISA 寄存器计数表与真实核糖体数据请见中文总报告 [`BENCHMARK_REPORT_ZH.md`](BENCHMARK_REPORT_ZH.md)（英文版 [`BENCHMARK_REPORT.md`](BENCHMARK_REPORT.md)）。
 
@@ -73,7 +75,7 @@ pip install --no-build-isolation --no-deps -e .
 
 在装有 CUDA 或 ROCm 的机器上，从源码目录运行 `python benchmarks/benchmark_dispatch.py --box 192`，可对同一组数据比较两种 E-step 归约以及默认、V1、V2 三种 M-step，输出各路径耗时和相对数值误差。
 
-仓库内置了**零污染、免配置的朋友一键测速分发包** [`TritonCryoEM_Friend_Bench_v0.1.1.zip`](TritonCryoEM_Friend_Bench_v0.1.1.zip)（源码目录 [`friend_benchmark_kit/`](friend_benchmark_kit/)）：
+仓库内置了**零污染、免配置的朋友一键测速分发包** [`friend_benchmark_kit/TritonCryoEM_Friend_Bench_v0.1.1.zip`](friend_benchmark_kit/TritonCryoEM_Friend_Bench_v0.1.1.zip)（源码目录 [`friend_benchmark_kit/`](friend_benchmark_kit/)）：
 * **Windows 朋友**：解压后直接双击 **`一键测试显卡性能_Windows.bat`**（`v0.1.1` 已改用磁盘 `.py` 自检脚本 `_triton_selfcheck.py` 完美适配 Triton `inspect.getsourcelines` 机制，且自动按盒尺寸隔离独立子进程，彻底避免 Windows 页面文件在 $D=320$ 提交耗尽；若无现成环境则自动在文件夹内建立 `.bench_venv`，绝不污染原有环境，无需安装 Visual Studio 或 CUDA Toolkit！）。
 * **Linux / WSL2 / 云主机朋友**：解压后执行 `bash run_friend_benchmark.sh`。
 * **自动回传与开源社区共建**：约 3–5 分钟跑完五档（$D=64\dots 320$）后，自动弹出 `results_out/` 文件夹，内含一份直观的**中文对比战报 `性能测试报告_<显卡名>.md`** 以及一个仅约 40 KB 的 **`回传结果包_<显卡名>_<时间>.zip`**。

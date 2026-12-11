@@ -97,13 +97,22 @@ GPU_CATALOG = {
         "street_usd": 999.0,
     },
     "RTX4090": {
-        "display": "NVIDIA RTX 4090 (Ada sm_89, 72MB L2)",
+        "display": "NVIDIA RTX 4090 24GB (Ada sm_89, 72MB L2)",
         "l2_llc_mib": 72.0,
         "spec_bw_gbps": 1008.0,
         "tdp_watts": 450.0,
-        "measured_loaded_watts": 450.0,
+        "measured_loaded_watts": 141.51,
         "msrp_usd": 1599.0,
         "street_usd": 1799.0,
+    },
+    "RTX5090_WIN_CU132": {
+        "display": "NVIDIA RTX 5090 32GB (Win11 cu132, 96MB L2)",
+        "l2_llc_mib": 96.0,
+        "spec_bw_gbps": 1792.0,
+        "tdp_watts": 575.0,
+        "measured_loaded_watts": 250.38,
+        "msrp_usd": 1999.0,
+        "street_usd": 2499.0,
     },
     "RTX5070": {
         "display": "NVIDIA RTX 5070 (Blackwell sm_120, 32MB L2)",
@@ -156,14 +165,17 @@ def main() -> None:
     ap.add_argument("--out-md", default="MULTI_GPU_MATRIX.md")
     args = ap.parse_args()
 
-    paths = [pathlib.Path(p) for p in args.inputs] if args.inputs else sorted(pathlib.Path(".").glob("benchmark_results_*.json"))
+    bench_dir = pathlib.Path(__file__).resolve().parent
+    default_res_dir = bench_dir / "results"
+    paths = [pathlib.Path(p) for p in args.inputs] if args.inputs else sorted(default_res_dir.glob("benchmark_results_*.json"))
     docs: dict[str, dict] = {}
     live_watts_override: dict[str, float] = {}
 
     for p in paths:
         if p.exists():
             d = json.loads(p.read_text(encoding="utf-8"))
-            docs[d["gpu_tag"]] = d
+            if "gpu_tag" in d and "benchmarks" in d:
+                docs[d["gpu_tag"]] = d
 
     # Ingest any friend-returned .zip archives (from --friend-zips or benchmarks/friend_returns/*.zip)
     default_returns_dir = pathlib.Path(__file__).resolve().parent / "friend_returns"
@@ -182,6 +194,15 @@ def main() -> None:
                     mw = td.get("summary", {}).get("mean_loaded_power_watts")
                     if mw is not None and float(mw) > 5.0:
                         live_watts_override[td["gpu_tag"]] = float(mw)
+
+    # Also ingest standalone gpu_live_telemetry_*.json files in benchmarks/friend_returns/ and benchmarks/hw_telemetry/
+    for tdir in (default_returns_dir, bench_dir / "hw_telemetry"):
+        if tdir.exists():
+            for tp in sorted(tdir.glob("gpu_live_telemetry_*.json")):
+                td = json.loads(tp.read_text(encoding="utf-8"))
+                mw = td.get("summary", {}).get("mean_loaded_power_watts")
+                if mw is not None and float(mw) > 5.0:
+                    live_watts_override[td["gpu_tag"]] = float(mw)
 
     t4_doc = docs.get("T4")
     summary_rows = []

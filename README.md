@@ -1,6 +1,6 @@
 # TritonCryoEM (`v0.1.1`)
 
-**English | [中文文档 (README_ZH.md)](README_ZH.md) | [中文实验总报告 (BENCHMARK_REPORT_ZH.md)](BENCHMARK_REPORT_ZH.md)**
+**English | [中文文档 (README_ZH.md)](README_ZH.md) | [中文实验总报告 (BENCHMARK_REPORT_ZH.md)](BENCHMARK_REPORT_ZH.md) | [🚀 `v0.2.0` NVIDIA Speedup Roadmap](ROADMAP.md)**
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/1AtxKD1TFsxyppoJvQfzZQDQEpY5BNyFt)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25093950.svg)](https://doi.org/10.5281/zenodo.25093950)
@@ -33,19 +33,21 @@ While existing cryo-EM Fourier projection libraries such as [`warpem/torch-proje
 
 ---
 
-## Cross-Vendor 5-GPU Benchmark Highlights ($N = 1,024$ Particles, $M = 64$ Poses)
+## Cross-Vendor 7-GPU / 5-Architecture Benchmark Highlights ($N = 1,024$ Particles, $M = 64$ Poses)
 
-Evaluated with **zero kernel source modifications** across **five GPUs spanning four distinct microarchitectures** and four on-chip last-level cache tiers (`4 MiB` $\to$ `32 MiB` $\to$ `64 MiB` [`RTX 4080` & `RX 9070 XT`] $\to$ `96 MiB`) under the identical SHA-256 locked referee (`cryo_bench_harness.py`):
+Evaluated with **zero kernel source modifications** across **seven GPU models (8 independent systems) spanning five distinct microarchitectures** (`RDNA 3`, `RDNA 4`, `Turing`, `Ada Lovelace`, `Blackwell`) and six cache tiers (`Laptop APU` $\to$ `4 MiB` $\to$ `32 MiB` $\to$ `64 MiB` $\to$ `72 MiB` $\to$ `96 MiB`) under the identical SHA-256 locked referee (`cryo_bench_harness.py`):
 
-| Box $D$ (`3D Vol`) | Tesla T4 (`4MB` L2) `torch-projectors` C++ | Tesla T4 (`4MB` L2) `Triton V2` | RTX 4060 Ti (`32MB` L2) `Triton V2` | RTX 4080 (`64MB` L2, Win11) `Triton V2` [Best `V1`] | RX 9070 XT (`64MB` IC) `Triton V2` | RTX 5090 (`96MB` L2) `Triton V2` |
-|---:|---:|---:|---:|---:|---:|---:|
-| **64** (`1.03 MiB`) | `34.13 / 4.16 ms` | `0.89 / 8.01 ms` | `0.44 / 3.98 ms` | `0.56 / 8.58 ms` [`1.42 ms`] | **`0.38 / 1.48 ms`** | **`0.23 / 2.01 ms`** |
-| **128** (`8.12 MiB`) | `122.78 / 24.75 ms` | `3.06 / 22.09 ms` | `1.62 / 13.21 ms` | `1.73 / 21.40 ms` [`4.55 ms`] | **`1.21 / 4.36 ms`** | **`0.66 / 3.28 ms`** |
-| **192** (`27.28 MiB`) | `292.17 / 89.47 ms` | `8.00 / 36.78 ms` | `3.69 / 30.56 ms` | `4.31 / 21.79 ms` [`10.07 ms`] | **`2.27 / 9.89 ms`** | **`1.46 / 5.36 ms`** |
-| **256** (`64.50 MiB`) | `576.20 / 154.68 ms` | `15.35 / 63.12 ms` | `6.28 / 47.61 ms` | `7.48 / 30.81 ms` [`19.93 ms`] | **`4.10 / 16.22 ms`** | **`2.58 / 9.76 ms`** |
-| **320** (`125.78 MiB`) | `897.49 / 327.78 ms` | `25.81 / 99.48 ms` | `9.87 / 69.91 ms` | `11.55 / 39.19 ms` [`40.01 ms`] | **`6.78 / 28.41 ms`** | **`4.08 / 14.20 ms`** |
+| Box $D$ (`3D Vol`) | Radeon 780M (`gfx1103` iGPU) `V2` | Tesla T4 (`4MB` L2) C++ / `V2` | RTX 4060 Ti (`32MB` L2) `V2` | RTX 4080 (`64MB` L2) `V2` [`V1`] | RX 9070 XT (`64MB` IC) `V2` | RTX 4090 (`72MB` L2) `V2` | RTX 5090 (`96MB` L2) `cu128` / `cu132` `V2` |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| **64** (`1.03 MiB`) | `1.69 / 14.82` | `34.13/4.16` \| `0.89/8.01` | `0.44 / 3.98` | `0.56 / 8.58` [`1.42`] | **`0.38 / 1.48`** | `0.59 / 1.78` | **`0.23/2.01`** \| `0.46/1.50` |
+| **128** (`8.12 MiB`) | `6.30 / 46.92` | `122.8/24.8` \| `3.06/22.1` | `1.62 / 13.21` | `1.73 / 21.40` [`4.55`] | **`1.21 / 4.36`** | `1.19 / 2.68` | **`0.66/3.28`** \| `1.10/2.45` |
+| **192** (`27.28 MiB`) | `14.87 / 105.97` | `292.2/89.5` \| `8.00/36.8` | `3.69 / 30.56` | `4.31 / 21.79` [`10.07`] | **`2.27 / 9.89`** | **`3.05 / 5.09`** | **`1.46/5.36`** \| **`1.68/3.99`** |
+| **256** (`64.50 MiB`) | `33.24 / 179.47` | `576.2/154.7` \| `15.4/63.1` | `6.28 / 47.61` | `7.48 / 30.81` [`19.93`] | **`4.10 / 16.22`** | **`5.04 / 8.32`** | **`2.58/9.76`** \| **`3.61/6.13`** |
+| **320** (`125.78 MiB`) | `42.30 / 295.05` | `897.5/327.8` \| `25.8/99.5` | `9.87 / 69.91` | `11.55 / 39.19` [`40.01`] | **`6.78 / 28.41`** | **`7.50 / 12.90`** | **`4.08/14.20`** \| **`5.60/9.57`** |
 
-*(Entries report `E-step / M-step` latency in ms; for Windows 11 **RTX 4080**, bracketed values show `triton_v1` E+M combined latency utilizing Ada's in-L2 hardware `atomicAdd`. Comparing `$599` **RX 9070 XT** (`8 MiB L2 + 64 MiB Infinity Cache`) against `$1,199` **RTX 4080** (`64 MiB L2`): RX 9070 XT wins E-step by **1.43×–1.90×** across every box size, reaches M-step parity at $D=320$ (`28.41 ms` V2 vs `27.88 ms` V1), and wins combined $D=320$ E+M (`35.19 ms` vs `40.01 ms` eager / `38.87 ms` CUDA Graph) at **half the MSRP**! Even on an **AMD Radeon 780M (`gfx1103`, RDNA 3 laptop integrated APU iGPU)**, `TritonCryoEM V2` runs all 5 boxes up to $D=320$ in under `2.0 GiB` shared RAM (`1.69/14.82 ms` at $D=64$, `14.87/105.97 ms` at $D=192$, `42.30/295.05 ms` at $D=320$) — outrunning datacenter Tesla T4 CUDA C++ `torch-projectors` by **3.16×–3.63×** end-to-end! See [`benchmarks/MULTI_GPU_MATRIX.md`](benchmarks/MULTI_GPU_MATRIX.md).)*
+*(Entries report `E-step / M-step` latency in ms. Key highlights: **[1]** On **RTX 4090** & **RTX 5090 (`cu132`)**, our lock-free CSR Brick Gather (`V2`) beats `V1` Atomic Scatter on **both** E-step and M-step across all production box sizes $D \ge 192$ (up to **1.71× faster** at $D=320$, reaching **`13.01 ms` [`76.9 iter/s`]** full $320^3$ E+M with CUDA Graph on RTX 5090 `cu132`!); **[2]** On fused E-step, the `$599` **RX 9070 XT** beats both `$1,199` **RTX 4080** and `$1,599` **RTX 4090** across $D=192\dots 320$, and delivers **1.79× higher E+M throughput per `$1,000` MSRP** than RTX 4090 at $D=192$ (`137.4` vs `76.9 iter/s/$1k`); **[3]** Even a **Radeon 780M laptop integrated GPU** runs $D=320$ in `<2.0 GiB` shared RAM, outrunning datacenter Tesla T4 CUDA C++ by **3.16×–3.63×**! All raw JSONs are organized in [`benchmarks/results/`](benchmarks/results/) and [`benchmarks/MULTI_GPU_MATRIX.md`](benchmarks/MULTI_GPU_MATRIX.md).)*
+
+> **🚀 Next-Version Preview (`v0.2.0` NVIDIA Speedup Roadmap — [`ROADMAP.md`](ROADMAP.md))**: Code-level audit across our 7-GPU dataset revealed why RX 9070 XT (`32` WGPs) beat 76–128 SM NVIDIA GPUs on E-step: $T = 128 < 2 \cdot \text{SM}$ pushed RTX 4080 / 4090 / 5090 into a narrow `(4, 8, 128)` Split-K fallback (`20.38M` atomic additions at $D=320$), whereas RX 9070 XT took the zero-atomic `(16, 32, 32)` unsplit register path (`4×` lower operand traffic). Eliminating this Split-K cliff, adding per-operator `algorithm="auto"` dispatch, and fusing 4 CSR setup launches are scheduled for **`v0.2.0`** — see **[`ROADMAP.md`](ROADMAP.md)** for full mathematical & ISA details!
 
 ![Figure 2 — Cross-Vendor Bridge & Roofline](figures/fig2_cross_vendor_bridge_and_roofline.png)
 
@@ -160,7 +162,7 @@ We are mapping how **on-chip last-level cache capacity (`4 MiB` $\to$ `32 MiB` $
 
 Anyone can run the SHA-256 referee-locked 5-box suite ($D \in \{64, 128, 192, 256, 320\}$) in **~2–4 minutes with zero C++ toolchain or environment pollution**:
 
-1. **Download [`TritonCryoEM_Friend_Bench_v0.1.1.zip`](TritonCryoEM_Friend_Bench_v0.1.1.zip)** (also attached on the [`v0.1.1` Release](../../releases/tag/v0.1.1) page, or use [`friend_benchmark_kit/`](friend_benchmark_kit/)) and extract it anywhere.
+1. **Download [`friend_benchmark_kit/TritonCryoEM_Friend_Bench_v0.1.1.zip`](friend_benchmark_kit/TritonCryoEM_Friend_Bench_v0.1.1.zip)** (also attached on the [`v0.1.1` Release](../../releases/tag/v0.1.1) page, or use [`friend_benchmark_kit/`](friend_benchmark_kit/)) and extract it anywhere.
 2. **One-Click Launch**:
    * **Windows 10/11**: Double-click **`一键测试显卡性能_Windows.bat`** (uses disk-backed `_triton_selfcheck.py` to detect existing GPU PyTorch+Triton, or auto-bootstraps an isolated `.bench_venv` with `cu128` Blackwell support inside the folder, and runs per-box subprocess isolation to prevent Windows pagefile/commit exhaustion at $D=320$ — **zero Visual Studio / CUDA Toolkit required, zero global changes**).
    * **Linux / WSL2 / Cloud**: Run `bash run_friend_benchmark.sh`.
@@ -176,26 +178,28 @@ triton-cryoem/
 ├── pyproject.toml                       # Zero-C++-dependency Python package config (v0.1.1)
 ├── LICENSE                              # MIT License
 ├── CITATION.cff                         # Zenodo / GitHub citation metadata
+├── ROADMAP.md                           # v0.2.0 NVIDIA Split-K, auto-dispatch & CSR fusion roadmap
+├── BENCHMARK_REPORT.md                  # Full English Roofline, ISA & macromolecular report
+├── BENCHMARK_REPORT_ZH.md               # Full Chinese report
 ├── SPEC.md                              # Immutable mathematical specification (SHA-256 locked)
-├── HARDWARE_FACTS.md                    # Measured RX 9070 XT Roofline & microarchitecture facts
-├── 01_probe_roofline.py                 # 8 MiB cache vs 512 MiB DRAM bandwidth & GEMM probe
-├── cryo_bench_harness.py                # SHA-256 locked physical adjointness & benchmark referee
+├── HARDWARE_FACTS.md                    # Measured RX 9070 XT baseline hardware dossier (SHA-256 locked)
+├── 01_probe_roofline.py                 # 8 MiB cache vs 512 MiB DRAM probe (SHA-256 locked)
+├── cryo_bench_harness.py                # Physical adjointness & benchmark referee (SHA-256 locked)
 ├── triton_cryoem_kernels.py             # Single-source Triton V1 & V2 ROCm/CUDA kernels
-├── run_colab_t4_bridge.sh               # 1-click Google Colab Tesla T4 cross-vendor runner
 ├── triton_cryoem/                       # Standard importable Python package (`import triton_cryoem`)
-│   ├── __init__.py
-│   └── kernels.py
-├── tests/                               # Pytest unit test suite
-│   └── test_cryoem_operators.py
-├── benchmarks/                          # Portable multi-GPU & real-data validation suite
-│   ├── probe_gpu_telemetry.py           # Extended power/clock/bandwidth JSON probe
-│   ├── run_portable_benchmark.sh        # 4-GPU 16 GiB matrix runner (9070 XT / 4070 TiS / 5070 Ti / T4)
-│   ├── summarize_4gpu_matrix.py         # Roofline, cache-spill, perf/W & perf/$1k aggregator
+├── tests/                               # Pytest unit test suite (`test_cryoem_operators.py`)
+├── benchmarks/                          # Multi-GPU benchmark suite, results & hardware telemetry
+│   ├── results/                         # Verified per-GPU JSON results (7 GPUs / 8 systems)
+│   ├── hw_telemetry/                    # .amdgcn ISA registers, ADL2 & nvidia-smi live power/clocks
+│   ├── audits/                          # Offline CUDA sm_75 compilation & codegen audits
+│   ├── MULTI_GPU_MATRIX.md              # Auto-generated 110-row cross-vendor summary table
 │   ├── validate_empiar10028_ribosome.py # Real EMPIAR-10028 80S ribosome Gold-Standard pipeline
-│   ├── generate_paper_figures.py        # Reproducible 300-DPI figure generator
-│   └── hw_telemetry/                    # Archived .amdgcn ISA registers, autotune winners & ADL power
-├── results_empiar10028/                 # Reconstructed 80S ribosome .mrc maps, .pse & ChimeraX .cxc
-└── figures/                             # 300-DPI PNG + vector PDF main figures & style profile
+│   ├── reconstruct_empiar10028_full_360.py # Full 93,852-particle native D=360 streaming pipeline
+│   └── generate_paper_figures.py        # Reproducible 300-DPI figure generator
+├── friend_benchmark_kit/                # Self-contained 1-click Windows/Linux community benchmark kit
+├── results_empiar10028/                 # Reconstructed 80S ribosome metrics & ChimeraX .cxc scripts
+├── figures/                             # 300-DPI PNG + vector PDF main figures & style profile
+└── docs/                                # Extended V2 kernel design notes
 ```
 
 ---
