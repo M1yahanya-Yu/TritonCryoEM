@@ -22,7 +22,7 @@ While existing cryo-EM Fourier projection libraries such as [`warpem/torch-proje
 
 1. **Cross-Stage Stream & Register Fusion (`triton_estep_pose_search`)**:
    Fuses 2D Morton-ordered 3D Fourier slice extraction (with exact Friedel conjugation on $k'_x < 0$), optional 2D in-plane phase shifts (`HAS_SHIFTS`), hoisted 8-coefficient algebraic 2D astigmatic CTF evaluation, and Hermitian-weighted $L_2$ log-likelihood reduction directly into `[N, M]` score matrices — reducing $D=320$ ($N=1024, M=64$) working VRAM from **`25.16 GiB` (OOM on 16 GiB GPUs) to `486 MiB` (`-98.1%`)** and accelerating E-step throughput by **34.8×–40.1×** over `torch-projectors` on the same NVIDIA Tesla T4 GPU.
-2. **Lock-Free CSR Plane-to-Brick Gather Backprojection (`triton_mstep_backproject`)**:
+2. **Lock-Free CSR Plane-to-Brick Gather Backprojection (`triton_mstep_backproject_v2`)**:
    Replaces heavily serialized DC spherical-core `tl.atomic_add` scatter writes with an $O(N \cdot D^2)$ two-axis plane-to-brick Compressed Sparse Row (CSR) Gather backprojector plus exact $k_x = 0$ & Nyquist Hermitian symmetrization — delivering a **10.1×–10.5× M-step speedup** over atomic Scatter on AMD Radeon RX 9070 XT and **2.43×–3.30×** over CUDA C++ `torch-projectors` on Tesla T4 ($D=192\dots 320$).
 3. **Zero-Edit ROCm & CUDA Hardware Portability**:
    Dynamically adapts `@triton.autotune` configurations via `IS_HIP = (torch.version.hip is not None)` — searching `waves_per_eu in {1, 2, 4}` on AMD RDNA 4 (`gfx1201`, Wave32, **64 MiB Infinity Cache**) to prevent VGPR spills while strictly omitting `waves_per_eu` and searching `num_stages in {1, 2}` on NVIDIA CUDA (`sm_75` Turing through `sm_89` / `sm_120`).
@@ -130,6 +130,23 @@ reconstructed_map = wiener_reconstruct_3d(G_num, G_den, regularization=1.0)
 ---
 
 ## Reproducing Benchmarks & Tests
+
+The default E-step uses V2. On Ada (`sm_89`), it selects direct reduction once the score grid at the largest tile size covers all SMs. At `N=1024, M=64`, that gives 128 tiles for the RTX 4080's 76 SMs. Smaller grids can still use Split-K when there are more than 256 active frequencies.
+
+The M-step uses the following V1 scatter defaults for full-radius, unshifted linear inputs with CTF parameters and no particle weights. The device and box entries come from earlier benchmarks. **Hardware validation of the revised dispatch is pending** for every row.
+
+| Device | Particles | Box sides using V1 scatter |
+| --- | ---: | --- |
+| RTX 4060 Ti | 1,024 | 64, 128, 192, 256 |
+| RTX 4060 Ti | 512 | 192 |
+| RTX 4080 | 1,024 | 64, 128, 192, 256, 320 |
+| RTX 4090 | 1,024 | 64 |
+| RTX 5090 | 1,024 | 64, 128 |
+| Tesla T4 | 1,024 | 64, 128 |
+
+Other device/shape combinations and other input options default to V2, including HIP devices. Explicit V1 and V2 entry points remain available. On a 4060 Ti at D=320, explicit V1 is an option when working memory is the priority.
+
+Run `python benchmarks/benchmark_dispatch.py --box 192` to compare the E-step and M-step paths on the same inputs. On an RTX 5090 with 1,024 particles, add `--calibrate-mstep` for D=192, 256 or 320 to save a local choice for that box. After the accuracy checks pass, the benchmark saves the path with lower warm median latency. The report lists the default used during measurement and the newly saved choice separately. Profiles live under `$XDG_CACHE_HOME/triton-cryoem` (default `~/.cache/triton-cryoem`) and match the device, OS release, PyTorch/CUDA build, Triton version and input shape. Restart existing workers to pick up a recalibration. Rerun calibration after a driver change.
 
 ```bash
 # 1. Run pytest unit verification suite (adjointness < 1e-5, chirality, kx=0 Hermitian, shifts, cubic, CUDA config audit)

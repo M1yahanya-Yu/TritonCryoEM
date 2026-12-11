@@ -18,7 +18,7 @@
 
 1. **跨阶段流式与寄存器融合（`triton_estep_pose_search`）**：
    将二维 Morton 曲线重排的三维频域切片插值（含 $k'_x < 0$ Friedel 共轭反演）、可选二维面内平移相位（`HAS_SHIFTS`）、8 系数代数化简二维像散 CTF 以及厄米加权 $L_2$ 似然归约合成为一体——彻底消除 `[N, M, D, D//2+1]` 四维中间切片张量落盘（在 $D=320, N=1024, M=64$ 下将工作显存从 `25.16 GiB` OOM 压缩 **-98.1%** 至 `486 MiB`），在**同一张 NVIDIA Tesla T4** 上较手写 CUDA C++ `warpem/torch-projectors` 提速 **34.8×–40.1×**。
-2. **无锁平面到砖块 CSR Gather 三维反投影（`triton_mstep_backproject`）**：
+2. **无锁平面到砖块 CSR Gather 三维反投影（`triton_mstep_backproject_v2`）**：
    以 $O(N \cdot D^2)$ 双非主轴平面到 $4^3$ 体素砖块稀疏关联表（CSR）无锁 Gather 替代传统 DC 球心高频冲突的 `tl.atomic_add` 原子写 Scatter，并精确维护 $k_x=0$ 与 Nyquist 厄米共轭边界面——在 **AMD Radeon RX 9070 XT** 上较原子写 Scatter 提速 **10.1×–10.5×**，在 Tesla T4 中大盒尺寸（$D=192\dots 320$）上较 `torch-projectors` CUDA C++ 提速 **2.43×–3.30×**。
 3. **零源码修改横跨 AMD ROCm 与 NVIDIA CUDA**：
    通过 `IS_HIP = (torch.version.hip is not None)` 动态自适应生成 Autotune 配置：在 AMD RDNA 4（`gfx1201`，原生 Wave32，**64 MiB Infinity Cache**）上自动搜索 `waves_per_eu in {1, 2, 4}` 实现 **`0` VGPR 溢出**；在 NVIDIA CUDA（Turing `sm_75`、Ada `sm_89`、Blackwell `sm_120`）上严禁注入 `waves_per_eu` 并覆盖 `num_stages in {1, 2}`。
@@ -68,6 +68,23 @@ pip install --no-build-isolation --no-deps -e .
 ---
 
 ## 发给朋友的一键显卡跨卡测试包（RTX 4080 / 5070 Ti / 5070 等）
+
+默认 E-step 使用 V2。在 Ada（`sm_89`）上，按最大分块计算，只要分块数达到 SM 数就采用寄存器直接归约。`N=1024, M=64` 时有 128 个分块，可覆盖 RTX 4080 的 76 个 SM。分块数不足且有效频点数大于 256 时仍使用 Split-K。
+
+M-step 对带 CTF、无颗粒权重、无平移、使用完整半径的线性反投影按下表选择 V1 scatter。表中默认值依据历史基准制定，**新版调度在各设备上的实测均为待验证**。
+
+| 设备 | 颗粒数 | 默认使用 V1 scatter 的盒边长 |
+| --- | ---: | --- |
+| RTX 4060 Ti | 1,024 | 64、128、192、256 |
+| RTX 4060 Ti | 512 | 192 |
+| RTX 4080 | 1,024 | 64、128、192、256、320 |
+| RTX 4090 | 1,024 | 64 |
+| RTX 5090 | 1,024 | 64、128 |
+| Tesla T4 | 1,024 | 64、128 |
+
+其余设备、形状和输入选项默认走 V2，包括 HIP 设备。调用者仍可显式选择 V1 或 V2。在 4060 Ti 上计算 D=320 时，若优先节省工作显存，可显式使用 V1。
+
+从源码目录运行 `python benchmarks/benchmark_dispatch.py --box 192`，可用同一组输入比较 E-step 和 M-step 各路径。对于 RTX 5090、1,024 个颗粒，D=192、256、320 三档可分别加 `--calibrate-mstep` 做本机校准。基准在数值误差通过检查后，保存预热后耗时中位数较低的实现，并分别输出本次测量时的默认路径和新保存的选择。缓存位于 `$XDG_CACHE_HOME/triton-cryoem`（默认为 `~/.cache/triton-cryoem`），按设备、操作系统版本、PyTorch/CUDA 构建、Triton 版本和输入形状匹配。重新校准后，重启已有工作进程以加载新选择。更新显卡驱动后应重新校准。
 
 仓库内置了**零污染、免配置的朋友一键测速分发包** [`friend_benchmark_kit/TritonCryoEM_Friend_Bench_v0.1.1.zip`](friend_benchmark_kit/TritonCryoEM_Friend_Bench_v0.1.1.zip)（源码目录 [`friend_benchmark_kit/`](friend_benchmark_kit/)）：
 * **Windows 朋友**：解压后直接双击 **`一键测试显卡性能_Windows.bat`**（`v0.1.1` 已改用磁盘 `.py` 自检脚本 `_triton_selfcheck.py` 完美适配 Triton `inspect.getsourcelines` 机制，且自动按盒尺寸隔离独立子进程，彻底避免 Windows 页面文件在 $D=320$ 提交耗尽；若无现成环境则自动在文件夹内建立 `.bench_venv`，绝不污染原有环境，无需安装 Visual Studio 或 CUDA Toolkit！）。
