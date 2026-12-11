@@ -104,4 +104,4 @@ if (-not $SelectedPy) {
 }
 
 Write-Host "[启动] 开始执行五档盒尺寸基准评测..." -ForegroundColor Cyan
-& $SelectedPy (Join-Path $KitDir "run_friend_benchmark.py")
+& $SelectedPy (Join-Path $KitDir "run_friend_benchmark.py") @args
