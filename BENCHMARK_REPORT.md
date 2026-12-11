@@ -41,17 +41,22 @@ Recent cryo-EM projection libraries such as **`warpem/torch-projectors`** (which
 | **Reference Hardware Cost** | **`$599` MSRP** (`~$699` street) | `$2,299` launch MSRP (`~$750` secondary) | **0.26× MSRP** |
 | **Software Stack** | PyTorch `2.13.0a0+rocm7.13`, Triton `3.7.0` | PyTorch `2.15.0+cu132`, Triton `3.9.0` | Zero kernel code edits |
 
-### Extended 5-GPU Bare-Metal + Cloud Matrix (`4 MiB -> 32 MiB -> 64 MiB [4080 & 9070 XT] -> 96 MiB` L2/LLC Ladder)
+### Extended 7-GPU (8-System) Bare-Metal + Cloud Matrix (`APU -> 4 -> 32 -> 64 -> 72 -> 96 MiB` L2/LLC Ladder)
 
-Community one-click benchmark kits verified under the identical SHA-256 referee (`746AA49B...`) expand our Roofline matrix to **five GPUs spanning four distinct GPU generations**:
+Community one-click benchmark kits verified under the identical SHA-256 referee (`746AA49B...`) expand our Roofline matrix to **seven GPU models (8 independent systems) spanning five distinct GPU generations** (archived in [`benchmarks/results/`](benchmarks/results/)):
 
 | GPU Platform | Arch & SMs/CUs | On-Chip L2/LLC | Measured 8 MiB Cache BW | Measured 512 MiB DRAM BW | Sampled Avg / Peak Power | `D=192` V2 E / M (ms) | `D=192` Iter/s per `$1k` MSRP | GPU FP32 Adjoint $\varepsilon_{\text{pair}}$ |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
+| **AMD Radeon 780M (Laptop iGPU)** | RDNA 3 `gfx1103` (12 CUs) | Shared APU | — | — | ~15–35 W APU | `14.872 / 105.969` | Laptop Integrated | Verified |
 | **NVIDIA Tesla T4** | Turing `sm_75` (40 SMs) | `4 MiB` | `234.42 GB/s` | `243.27 GB/s` | `70 W` TDP | `7.996 / 36.775` | `9.7` (`$2,299`) | `9.15e-8` |
 | **NVIDIA RTX 4060 Ti 8GB** | Ada `sm_89` (34 SMs) | `32 MiB` | `1,493.53 GB/s` | `248.92 GB/s` | `80.1 W` / `155.4 W` (`2805 MHz`) | `3.685 / 30.561` | `73.2` (`$399`) | `3.90e-8` |
 | **NVIDIA RTX 4080 16GB (Win11)** | Ada `sm_89` (76 SMs) | `64 MiB` | `1,351.82 GB/s` | `585.52 GB/s` | `320 W` TDP | `4.306 / 21.794` (`15.12 ms` Graph; `10.07 ms` V1) | `55.1` V2G / `86.6` V1 (`$1,199`) | `9.34e-8` |
-| **AMD Radeon RX 9070 XT** | RDNA 4 `gfx1201` (64 CUs) | `64 MiB` | `1,144.29 GB/s` | `546.35 GB/s` | `292.3 W` / `368.0 W` (`3311 MHz`) | **`2.267 / 9.887`** | **`137.4` (`$599`)** | `9.25e-8` |
-| **NVIDIA RTX 5090 32GB** | Blackwell `sm_120` (170 SMs) | `96 MiB` | **`4,037.02 GB/s`** | **`1,530.33 GB/s`** | `281.6 W` / `489.2 W` (`2940 MHz`) | **`1.457 / 5.357`** | `73.4` (`$1,999`) | `3.95e-8` |
+| **AMD Radeon RX 9070 XT** | RDNA 4 `gfx1201` (64 CUs) | `8+64 MiB` | `1,144.29 GB/s` | `546.35 GB/s` | `292.3 W` / `368.0 W` (`3311 MHz`) | **`2.267 / 9.887`** | **`137.4` (`$599`)** | `9.25e-8` |
+| **NVIDIA RTX 4090 24GB (Win11)** | Ada `sm_89` (128 SMs) | `72 MiB` | `2,114.06 GB/s` | `894.29 GB/s` | `141.5 W` / `300.0 W` (`2775 MHz`) | **`3.046 / 5.087`** (`6.37 ms` Graph) | `76.9` (`$1,599`) | `9.17e-8` |
+| **NVIDIA RTX 5090 32GB (Linux cu128)** | Blackwell `sm_120` (170 SMs) | `96 MiB` | **`4,037.02 GB/s`** | **`1,530.33 GB/s`** | `281.6 W` / `489.2 W` (`2940 MHz`) | **`1.457 / 5.357`** | `73.4` (`$1,999`) | `3.95e-8` |
+| **NVIDIA RTX 5090 32GB (Win11 cu132)** | Blackwell `sm_120` (170 SMs) | `96 MiB` | `1,263.38 GB/s` | `1,382.60 GB/s` | `250.4 W` / `536.1 W` (`2902 MHz`) | **`1.679 / 3.989`** (`5.02 ms` Graph) | `88.3` (`$1,999`) | `9.25e-8` |
+
+* **`Triton V2` CSR Gather Dominance on `RTX 4090` & `RTX 5090 (cu132)`**: At production box sizes ($D \ge 192$), lock-free CSR Brick Gather (`V2`) beats `V1` Atomic Scatter on **both** `RTX 4090` (`D=320` M-step: `12.90 ms` V2 vs `22.08 ms` V1, **`1.71×`**) and `RTX 5090 cu132` (`D=320` M-step: `9.57 ms` V2 vs `15.12 ms` V1, **`1.58×`**; CUDA Graph full $320^3$ E+M = **`13.01 ms`**). Furthermore, upgrading from `cu128` to **`CUDA 13.2` (`cu132`)** accelerates `RTX 5090` `V2` M-step by **33%–49%**! See [`ROADMAP.md`](ROADMAP.md) for upcoming `v0.2.0` NVIDIA Split-K & hybrid dispatch optimizations.
 
 * **16 GiB Desktop Comparison (`RX 9070 XT` [`8 MiB L2 + 64 MiB IC`] vs `RTX 4080` [`64 MiB L2`])**: Both GPUs carry 16 GiB VRAM on a 256-bit bus (`546.35` vs `585.52 GB/s` measured DRAM). On fused E-step pose search, RX 9070 XT (`$599`) beats RTX 4080 (`$1,199`) by **1.43×–1.90×** across all 5 box sizes (aided by RDNA 4 Wave32 occupancy and unsplit `(16,32,32)` 2D tile reuse vs Split-K `(4,8,128)` selected at 76 SMs). On M-step, NVIDIA Ada's in-L2 hardware `atomicAdd` favors `triton_v1` Scatter at small/medium boxes (`5.76 ms` vs `9.89 ms` at $D=192$), converging to near-parity at $D=320$ (`27.88 ms` V1 vs `28.41 ms` V2) where **`RX 9070 XT V2` wins combined E+M (`35.19 ms` vs `40.01 ms` eager / `38.87 ms` CUDA Graph)** at half the MSRP!
 * **Laptop Integrated APU Validation (`AMD Radeon 780M`, RDNA 3 `gfx1103`)**: Zero-modification execution on a thin-and-light laptop APU (`PyTorch 2.14+rocm10.1`, `Triton 3.8`) completes all 5 box sizes up to $D=320$ with 100% pose accuracy and only `1.99 GiB` peak shared RAM — outperforming datacenter **Tesla T4 CUDA C++ (`torch-projectors`)** by **17.3×–21.2× on E-step** and **3.16×–3.63× on full E+M iterations** ($D=192\dots 320$, including a **1.11× faster M-step** at $D=320$: `295.05 ms` vs `327.78 ms`)!
