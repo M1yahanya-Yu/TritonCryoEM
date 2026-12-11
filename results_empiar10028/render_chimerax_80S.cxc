@@ -1,0 +1,10 @@
+# UCSF ChimeraX script for TritonCryoEM RX 9070 XT EMPIAR-10028 80S Ribosome
+open "empiar10028_80S_postprocessed_rx9070xt.mrc"
+volume #1 level 0.049630 step 1 color #2E6A9B
+surface dust #1 size 25
+lighting soft
+set bgColor white
+view orient
+turn y 20
+turn x 15
+save empiar10028_80S_chimerax_surface.png width 2400 height 2400 supersample 3 transparentBackground false

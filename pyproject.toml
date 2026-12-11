@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "triton-cryoem"
+version = "0.1.0"
+description = "Zero-C++-build cross-platform OpenAI Triton operators for Cryo-EM 3D Fourier E-M refinement across AMD ROCm and NVIDIA CUDA"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+  { name = "TritonCryoEM Contributors" }
+]
+keywords = ["cryo-EM", "triton", "rocm", "cuda", "3D-reconstruction", "fourier-slice"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Bio-Informatics",
+  "Topic :: Scientific/Engineering :: Physics",
+]
+dependencies = [
+  "numpy>=1.24",
+  "torch>=2.2",
+  "triton>=3.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=7.4",
+  "scipy>=1.10",
+  "mrcfile>=1.5",
+]
+
+[tool.setuptools]
+packages = ["triton_cryoem"]
+py-modules = ["triton_cryoem_kernels"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

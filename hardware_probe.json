@@ -1,0 +1,88 @@
+{
+  "timestamp_utc": "2026-12-11T08:44:44Z",
+  "host": {
+    "os": "Linux",
+    "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "python_version": "3.12.3"
+  },
+  "software": {
+    "torch_version": "2.13.0a0+rocm7.13.0a20260416",
+    "is_hip": true,
+    "rocm_hip_version": "7.13.61040",
+    "cuda_version": null,
+    "triton_version": "3.7.0"
+  },
+  "device": {
+    "name": "AMD Radeon RX 9070 XT",
+    "arch_code": "gfx1201",
+    "total_memory_bytes": 8321421312,
+    "total_memory_gib": 7.75,
+    "multi_processor_count": 32,
+    "warp_size": 32,
+    "l2_cache_bytes_reported": 0,
+    "max_threads_per_multi_processor": 2048
+  },
+  "bandwidth": {
+    "in_cache_4mb_x2_8mb_footprint": {
+      "tensor_bytes": 4194304,
+      "tensor_mib": 4.0,
+      "traffic_bytes_per_iter": 8388608,
+      "torch_copy_ms": 0.00741,
+      "torch_copy_gbps": 1132.63,
+      "triton_copy_ms": 0.01688,
+      "triton_copy_gbps": 496.85,
+      "peak_gbps": 1132.63,
+      "triton_max_abs_err": 0.0
+    },
+    "in_cache_8mb_tensor": {
+      "tensor_bytes": 8388608,
+      "tensor_mib": 8.0,
+      "traffic_bytes_per_iter": 16777216,
+      "torch_copy_ms": 0.01466,
+      "torch_copy_gbps": 1144.29,
+      "triton_copy_ms": 0.01512,
+      "triton_copy_gbps": 1109.73,
+      "peak_gbps": 1144.29,
+      "triton_max_abs_err": 0.0
+    },
+    "dram_512mb_tensor": {
+      "tensor_bytes": 536870912,
+      "tensor_mib": 512.0,
+      "traffic_bytes_per_iter": 1073741824,
+      "torch_copy_ms": 2.11078,
+      "torch_copy_gbps": 508.7,
+      "triton_copy_ms": 1.96529,
+      "triton_copy_gbps": 546.35,
+      "peak_gbps": 546.35,
+      "triton_max_abs_err": 0.0
+    },
+    "measured_cache_peak_gbps": 1144.29,
+    "measured_dram_peak_gbps": 546.35,
+    "cache_to_dram_speedup": 2.09
+  },
+  "compute": {
+    "fp32_gemm": {
+      "matrix_dim": 4096,
+      "dtype": "float32",
+      "avg_ms": 9.6337,
+      "tflops": 14.27
+    },
+    "fp16_gemm": {
+      "matrix_dim": 4096,
+      "dtype": "float16",
+      "avg_ms": 1.1827,
+      "tflops": 116.21
+    },
+    "bf16_gemm": {
+      "matrix_dim": 4096,
+      "dtype": "bfloat16",
+      "avg_ms": 1.1576,
+      "tflops": 118.73
+    }
+  },
+  "roofline": {
+    "fp32_dram_ridge_flop_per_byte": 26.12,
+    "fp32_cache_ridge_flop_per_byte": 12.47,
+    "fp16_dram_ridge_flop_per_byte": 212.7
+  }
+}

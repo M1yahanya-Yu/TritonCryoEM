@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "article": "TritonCryoEM: Cross-Platform Fused Cryo-EM 3D Fourier E-M Refinement",
+  "palette_id": "dopely_retro_blues",
+  "tokens": {
+    "ramp_0": "#004B87",
+    "ramp_1": "#2E6A9B",
+    "ramp_2": "#5D88B0",
+    "ramp_3": "#8CA7C4",
+    "ramp_4": "#BAC6D8",
+    "accent_1": "#C78A49",
+    "accent_2": "#98629C",
+    "context": "#DFE6ED",
+    "text": "#222222",
+    "background": "#FFFFFF"
+  },
+  "semantic_bindings": {
+    "rx9070xt_triton_v2_and_halfA": "#004B87",
+    "full_80S_ribosome_surface": "#2E6A9B",
+    "tesla_t4_triton_v2_and_halfB": "#C78A49",
+    "torch_projectors_cuda_cpp_and_cubic": "#98629C",
+    "triton_v1_ablation": "#8CA7C4"
+  }
+}

@@ -1,0 +1,68 @@
+# TritonCryoEM (`v0.1.0`) —— 中文说明文档
+
+**[English README](README.md) | 中文文档**
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/1AtxKD1TFsxyppoJvQfzZQDQEpY5BNyFt)
+[![License: MIT](https://img.shields.io/badge/License-MIT-004B87.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-2E6A9B.svg)](pyproject.toml)
+[![Backends: AMD ROCm & NVIDIA CUDA](https://img.shields.io/badge/Triton-AMD%20ROCm%20%7C%20NVIDIA%20CUDA-C78A49.svg)](triton_cryoem_kernels.py)
+
+**零 C++ 编译依赖、单源跨平台（消费级 AMD RDNA 4 `ROCm` 与 NVIDIA `CUDA`）的冷冻电镜三维傅里叶 E-M 姿态搜索与无锁加权反投影 OpenAI Triton 算子库。**
+
+![Figure 1 — 架构总览与真实 EMPIAR-10028 80S 核糖体重构](figures/fig1_overview_and_80S_ribosome.png)
+
+---
+
+## 核心特性
+
+1. **跨阶段流式与寄存器融合（`triton_estep_pose_search`）**：
+   将二维 Morton 曲线重排的三维频域切片插值（含 $k'_x < 0$ Friedel 共轭反演）、可选二维面内平移相位（`HAS_SHIFTS`）、8 系数代数化简二维像散 CTF 以及厄米加权 $L_2$ 似然归约合成为一体——彻底消除 `[N, M, D, D//2+1]` 四维中间切片张量落盘（在 $D=320, N=1024, M=64$ 下将工作显存从 `25.16 GiB` OOM 压缩 **-98.1%** 至 `486 MiB`），在**同一张 NVIDIA Tesla T4** 上较手写 CUDA C++ `warpem/torch-projectors` 提速 **34.8×–40.1×**。
+2. **无锁平面到砖块 CSR Gather 三维反投影（`triton_mstep_backproject`）**：
+   以 $O(N \cdot D^2)$ 双非主轴平面到 $4^3$ 体素砖块稀疏关联表（CSR）无锁 Gather 替代传统 DC 球心高频冲突的 `tl.atomic_add` 原子写 Scatter，并精确维护 $k_x=0$ 与 Nyquist 厄米共轭边界面——在 **AMD Radeon RX 9070 XT** 上较原子写 Scatter 提速 **10.1×–10.5×**，在 Tesla T4 中大盒尺寸（$D=192\dots 320$）上较 `torch-projectors` CUDA C++ 提速 **2.43×–3.30×**。
+3. **零源码修改横跨 AMD ROCm 与 NVIDIA CUDA**：
+   通过 `IS_HIP = (torch.version.hip is not None)` 动态自适应生成 Autotune 配置：在 AMD RDNA 4（`gfx1201`，原生 Wave32，**64 MiB Infinity Cache**）上自动搜索 `waves_per_eu in {1, 2, 4}` 实现 **`0` VGPR 溢出**；在 NVIDIA CUDA（Turing `sm_75`、Ada `sm_89`、Blackwell `sm_120`）上严禁注入 `waves_per_eu` 并覆盖 `num_stages in {1, 2}`。
+4. **编译期 `tl.constexpr` 零开销功能钩子（`shifts` 与 $1\times$ `cubic`）**：
+   原生支持颗粒二维平移 `shifts`（`(shift_row, shift_col)` 像素单位）以及**不进行 $2\times$ 零填充（避免体积暴涨 8 倍击穿 64 MiB 缓存）的 $1\times$ 原盒尺寸可分离 $4\times 4\times 4$ Catmull-Rom 三次插值**（`interpolation="cubic"`）；默认不启用时由编译器静态剪枝，**0 额外寄存器与 0 指令开销**。
+5. **物理伴随恒等式形式验证与真实 80S 核糖体闭环**：
+   在 SHA-256 锁定的独立物理裁判（[`cryo_bench_harness.py`](cryo_bench_harness.py)）下，双平台 GPU FP32 实内积伴随误差均小于 $10^{-7}$（`gfx1201` `9.25e-8`，`sm_75` `9.15e-8`）；在 **EMPIAR-10028** 真实 80S 核糖体颗粒上完成金标准双半图重构，分辨率达 **$\text{FSC}_{0.143} = 7.23\text{ Å}$**，`Cross-FSC = 1.000000`。
+
+---
+
+## 跨阵营五档性能一览（$N = 1,024$ 颗粒，$M = 64$ 候选姿态）
+
+| 盒尺寸 $D$（3D 半体） | Tesla T4: `torch-projectors` C++ (E / M) | Tesla T4: `TritonCryoEM V2` (E / M) | RX 9070 XT: `TritonCryoEM V2` (E / M) | T4 同卡 E 步提速 | RX 9070 XT vs T4 `V2` (E+M) | RX 9070 XT vs T4 C++ (E+M) |
+|---:|---:|---:|---:|---:|---:|---:|
+| **64** (`1.03 MiB`) | `34.13 / 4.16 ms` | `0.89 / 8.01 ms` | **`0.38 / 1.48 ms`** | **38.2×** | **4.80×** | **20.6×** |
+| **128** (`8.12 MiB`) | `122.78 / 24.75 ms` | `3.06 / 22.09 ms` | **`1.21 / 4.36 ms`** | **40.1×** | **4.52×** | **26.5×** |
+| **192** (`27.28 MiB`) | `292.17 / 89.47 ms` | `8.00 / 36.78 ms` | **`2.27 / 9.89 ms`** | **36.5×** | **3.68×** | **31.4×** |
+| **256** (`64.50 MiB`) | `576.20 / 154.68 ms` | `15.35 / 63.12 ms` | **`4.10 / 16.22 ms`** | **37.5×** | **3.86×** | **36.0×** |
+| **320** (`125.78 MiB`) | `897.49 / 327.78 ms` | `25.81 / 99.48 ms` | **`6.78 / 28.41 ms`** | **34.8×** | **3.56×** | **34.8×** |
+
+完整微架构剖析、ISA 寄存器计数表与真实核糖体数据请见中文总报告 [`BENCHMARK_REPORT_ZH.md`](BENCHMARK_REPORT_ZH.md)（英文版 [`BENCHMARK_REPORT.md`](BENCHMARK_REPORT.md)）。
+
+---
+
+## 快速安装（无需任何 C++/CUDA 编译工具链）
+
+### 方案 A —— NVIDIA CUDA（Windows / Linux / Google Colab，`sm_75` 至 Blackwell `sm_120`）
+```bash
+# RTX 50 系 (5070 / 5070 Ti / 5080 / 5090) 推荐安装 cu128 版 PyTorch 2.7+；Windows 原生需同时确保 triton-windows 可用
+pip install "torch>=2.4" "triton>=3.0" numpy
+pip install -e ".[dev]"
+```
+
+### 方案 B —— AMD ROCm（Linux / WSL2 DXG，RDNA 3 / RDNA 4 `gfx1201` / CDNA）
+```bash
+pip install --pre torch triton --index-url https://rocm.nightlies.amd.com/v2/gfx120X-all/
+pip install numpy pytest scipy mrcfile
+pip install --no-build-isolation --no-deps -e .
+```
+
+---
+
+## 发给朋友的一键显卡跨卡测试包（RTX 4080 / 5070 Ti / 5070 等）
+
+仓库内置了**零污染、免配置的朋友一键测速分发包** [`TritonCryoEM_Friend_Bench_v0.1.0.zip`](TritonCryoEM_Friend_Bench_v0.1.0.zip)（源码目录 [`friend_benchmark_kit/`](friend_benchmark_kit/)）：
+* **Windows 朋友**：解压后直接双击 **`一键测试显卡性能_Windows.bat`**（若本机已有 PyTorch+Triton 则直接开跑；若没有，自动在文件夹内建立独立临时 `.bench_venv` 虚拟环境，绝不污染朋友原有环境，全程无需安装 Visual Studio 或 CUDA Toolkit！）。
+* **Linux / WSL2 / 云主机朋友**：解压后执行 `bash run_friend_benchmark.sh`。
+* **自动回传**：约 3–5 分钟跑完五档（$D=64\dots 320$）后，自动弹出 `results_out/` 文件夹，内含一份直观的**中文对比战报 `性能测试报告_<显卡名>.md`** 以及一个仅约 40 KB 的 **`回传结果包_<显卡名>_<时间>.zip`**。朋友只需把这一个 `.zip` 发回给你，放入本仓库执行 `python benchmarks/summarize_4gpu_matrix.py --friend-zips <路径>/*.zip` 即可一键合入论文多卡横评大表！
