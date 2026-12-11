@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import torch
@@ -134,32 +135,79 @@ def test_estep_split_dispatch(monkeypatch, arch, processors, n, m, k, expected_s
     assert tck._estep_use_split_v2(n, m, k, device) is expected_split
 
 
-@pytest.mark.parametrize("arch, n, d, shifted, interpolation, use_v1", [
-    ("cuda:sm_89", 1024, 320, False, "linear", True),
-    ("cuda:sm_89", 1025, 320, False, "linear", False),
-    ("cuda:sm_120", 1024, 320, False, "linear", True),
-    ("cuda:sm_120", 1024, 322, False, "linear", False),
-    ("cuda:sm_75", 1024, 128, False, "linear", True),
-    ("cuda:sm_75", 1024, 192, False, "linear", False),
-    ("cuda:sm_90", 1024, 128, False, "linear", False),
-    ("hip:gfx1201", 1024, 128, False, "linear", False),
-    ("cuda:sm_89", 1024, 128, True, "linear", False),
-    ("cuda:sm_89", 1024, 128, False, "cubic", False),
+@pytest.mark.parametrize("name, n, d, use_v1", [
+    ("NVIDIA GeForce RTX 4060 Ti", 1024, 256, True),
+    ("NVIDIA GeForce RTX 4060 Ti", 1024, 320, False),
+    ("NVIDIA GeForce RTX 4060 Ti", 512, 192, True),
+    ("NVIDIA GeForce RTX 4060 Ti", 511, 192, False),
+    ("NVIDIA GeForce RTX 4080", 1024, 320, True),
+    ("NVIDIA GeForce RTX 4080", 1024, 318, False),
+    ("NVIDIA GeForce RTX 4080 Laptop GPU", 1024, 192, False),
+    ("NVIDIA GeForce RTX 4090", 1024, 64, True),
+    ("NVIDIA GeForce RTX 4090", 1024, 128, False),
+    ("NVIDIA GeForce RTX 4090", 1024, 320, False),
+    ("NVIDIA GeForce RTX 5090", 1024, 128, True),
+    ("Tesla T4", 1024, 128, True),
+    ("Tesla T4", 1024, 192, False),
 ])
-def test_public_mstep_dispatch(monkeypatch, arch, n, d, shifted, interpolation, use_v1):
-    # Use shape-only tensors to exercise the public dispatcher without GPU allocations.
+def test_mstep_device_table(monkeypatch, name, n, d, use_v1):
+    props = SimpleNamespace(name=name)
+    monkeypatch.setattr(torch.cuda, "get_device_properties", lambda _: props)
+    assert tck._prefer_mstep_scatter.__wrapped__(torch.device("cuda:0"), n, d) is use_v1
+
+
+def test_5090_calibration(monkeypatch, tmp_path):
+    from benchmarks.benchmark_dispatch import save_calibration
+
+    device = torch.device("cuda:0")
+    props = SimpleNamespace(name="NVIDIA GeForce RTX 5090")
+    monkeypatch.setattr(torch.cuda, "get_device_properties", lambda _: props)
+    monkeypatch.setattr(tck, "_target_key", lambda _: "cuda:sm_120")
+    monkeypatch.setattr(tck, "IS_HIP", False)
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    prefer = tck._prefer_mstep_scatter.__wrapped__
+    path = tck._mstep_calibration_path(device, 1024, 192)
+    assert not prefer(device, 1024, 192)
+    timings = {"mstep_v1": {"median_ms": 2.0}, "mstep_v2": {"median_ms": 3.0}}
+    assert save_calibration(path, timings) == "v1"
+    assert prefer(device, 1024, 192)
+    assert not prefer(device, 1024, 256)
+    assert not prefer(device, 512, 192)
+    monkeypatch.setattr(tck.triton, "__version__", "different-build")
+    assert not prefer(device, 1024, 192)
+    timings["mstep_v1"]["median_ms"] = 4.0
+    assert save_calibration(path, timings) == "v2"
+    assert path.read_bytes() == b"v2\n"
+    timings["mstep_v1"]["median_ms"] = float("nan")
+    with pytest.raises(ValueError):
+        save_calibration(path, timings)
+    assert path.read_bytes() == b"v2\n"
+
+
+@pytest.mark.parametrize("hip, shifted, interpolation, weighted, ctf_on, radius, use_v1", [
+    (False, False, "linear", False, True, None, True),
+    (False, False, "linear", False, True, 31.0, True),
+    (False, True, "linear", False, True, None, False),
+    (False, False, "cubic", False, True, None, False),
+    (False, False, "linear", True, True, None, False),
+    (False, False, "linear", False, False, None, False),
+    (False, False, "linear", False, True, 30, False),
+    (True, False, "linear", False, True, None, False),
+])
+def test_public_mstep_dispatch(monkeypatch, hip, shifted, interpolation, weighted, ctf_on, radius, use_v1):
+    n, d = 1024, 64
     particles = torch.empty(n, d, d // 2 + 1, device="meta", dtype=torch.complex64)
     rotations = torch.empty(n, 3, 3, device="meta")
-    ctf = torch.empty(n, 9, device="meta")
-    weights = torch.empty(n, device="meta")
+    ctf = torch.empty(n, 9, device="meta") if ctf_on else None
+    weights = torch.empty(n, device="meta") if weighted else None
     shifts = torch.empty(n, 2, device="meta") if shifted else None
-    monkeypatch.setattr(tck, "IS_HIP", arch.startswith("hip:"))
+    monkeypatch.setattr(tck, "IS_HIP", hip)
     monkeypatch.setattr(tck, "_box", lambda tensor, name, volume: tensor.shape[1])
-    monkeypatch.setattr(tck, "_target_key", lambda device: arch)
+    monkeypatch.setattr(tck, "_prefer_mstep_scatter", lambda device, n, d: True)
     v1, v2 = Mock(), Mock()
     monkeypatch.setattr(tck, "triton_mstep_backproject_v1", v1)
     monkeypatch.setattr(tck, "triton_mstep_backproject_v2", v2)
-    common = dict(particle_weights=weights, fourier_radius_cutoff=d // 2 - 2)
+    common = dict(particle_weights=weights, fourier_radius_cutoff=radius)
     options = dict(shifts=shifts, interpolation=interpolation)
     result = tce.triton_mstep_backproject(particles, rotations, ctf, **common, **options)
     if use_v1:

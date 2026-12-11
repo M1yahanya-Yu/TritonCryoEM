@@ -13,10 +13,15 @@ mutation of versionless inference tensors, require a fresh parameter tensor
 to revalidate the values.  Parameter arithmetic itself is never cached.
 """
 
+import hashlib
+import json
 import math
+import os
+import platform
 import weakref
 from itertools import product
-from functools import wraps
+from functools import lru_cache, wraps
+from pathlib import Path
 
 import torch
 import triton
@@ -1480,14 +1485,44 @@ triton_project = triton_project_v2
 triton_estep_pose_search = triton_estep_pose_search_v2
 
 
-def _prefer_mstep_scatter(target, N, D):
-    # The cross-GPU matrix uses N=1024. Larger batches can increase atomic
-    # contention. On T4 the gather catches up as the box size increases.
-    if N > 1024:
-        return False
-    if target == "cuda:sm_75":
-        return D <= 128
-    return target in ("cuda:sm_89", "cuda:sm_120") and D <= 320
+# Exact desktop device names and sampled box sizes from the upstream timing matrix.
+# The workload has CTF, unit weights, full linear support and no shifts.
+_SCATTER_BOXES = {
+    ("Tesla T4", 1024): (64, 128),
+    ("NVIDIA GeForce RTX 4060 Ti", 1024): (64, 128, 192, 256),
+    ("NVIDIA GeForce RTX 4060 Ti", 512): (192,),
+    ("NVIDIA GeForce RTX 4080", 1024): (64, 128, 192, 256, 320),
+    ("NVIDIA GeForce RTX 4090", 1024): (64,),
+    ("NVIDIA GeForce RTX 5090", 1024): (64, 128),
+}
+
+
+def _mstep_calibration_path(device, N, D):
+    props = torch.cuda.get_device_properties(device)
+    if (props.name != "NVIDIA GeForce RTX 5090" or IS_HIP
+            or N != 1024 or D not in (192, 256, 320)):
+        return None
+    # Bump the cache schema when the timed algorithms or workload change.
+    key = (props.name, str(getattr(props, "uuid", "")), _target_key(device),
+           platform.system(), platform.release(), torch.__version__,
+           torch.version.cuda, triton.__version__, N, D)
+    digest = hashlib.sha256(json.dumps(key).encode()).hexdigest()
+    root = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
+    return root / "triton-cryoem" / "mstep-v1" / (digest + ".txt")
+
+
+@lru_cache(maxsize=128)
+def _prefer_mstep_scatter(device, N, D):
+    name = torch.cuda.get_device_properties(device).name
+    if D in _SCATTER_BOXES.get((name, N), ()):
+        return True
+    path = _mstep_calibration_path(device, N, D)
+    if path is not None:
+        try:
+            return path.read_bytes() == b"v1\n"
+        except OSError:
+            pass
+    return False
 
 
 def triton_mstep_backproject(particles: torch.Tensor, rotations: torch.Tensor,
@@ -1497,10 +1532,11 @@ def triton_mstep_backproject(particles: torch.Tensor, rotations: torch.Tensor,
                              shifts: torch.Tensor | None = None,
                              interpolation: str = "linear") -> tuple[torch.Tensor, torch.Tensor]:
     """Choose scatter or gather for the input device and supported options."""
-    if (not IS_HIP and shifts is None
+    if (not IS_HIP and shifts is None and ctf_params is not None and particle_weights is None
             and isinstance(interpolation, str) and interpolation == "linear"):
         D = _box(particles, "particles", False)
-        if _prefer_mstep_scatter(_target_key(particles.device), particles.shape[0], D):
+        if (_radius(D, fourier_radius_cutoff) == D // 2 - 1
+                and _prefer_mstep_scatter(particles.device, particles.shape[0], D)):
             return triton_mstep_backproject_v1(
                 particles, rotations, ctf_params, particle_weights=particle_weights,
                 fourier_radius_cutoff=fourier_radius_cutoff)

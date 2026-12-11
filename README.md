@@ -133,9 +133,20 @@ reconstructed_map = wiener_reconstruct_3d(G_num, G_den, regularization=1.0)
 
 The default E-step uses V2. On Ada (`sm_89`), it selects direct reduction once the score grid at the largest tile size covers all SMs. At `N=1024, M=64`, that gives 128 tiles for the RTX 4080's 76 SMs. Smaller grids can still use Split-K when there are more than 256 active frequencies.
 
-For linear backprojection with `shifts=None` and up to 1,024 particles, the default M-step selects V1 scatter on `sm_89` and `sm_120` for boxes up to 320, and on `sm_75` for boxes up to 128. All other cases use V2. To choose an implementation explicitly, call `triton_mstep_backproject_v1` or `triton_mstep_backproject_v2`.
+The M-step uses the following V1 scatter defaults for full-radius, unshifted linear inputs with CTF parameters and no particle weights. The device and box entries come from earlier benchmarks. **Hardware validation of the revised dispatch is pending** for every row.
 
-Run `python benchmarks/benchmark_dispatch.py --box 192` on a CUDA or ROCm GPU to compare both E-step reductions and the default, V1 and V2 M-steps on identical inputs. The report includes per-path latencies and relative numerical errors.
+| Device | Particles | Box sides using V1 scatter |
+| --- | ---: | --- |
+| RTX 4060 Ti | 1,024 | 64, 128, 192, 256 |
+| RTX 4060 Ti | 512 | 192 |
+| RTX 4080 | 1,024 | 64, 128, 192, 256, 320 |
+| RTX 4090 | 1,024 | 64 |
+| RTX 5090 | 1,024 | 64, 128 |
+| Tesla T4 | 1,024 | 64, 128 |
+
+Other device/shape combinations and other input options default to V2, including HIP devices. Explicit V1 and V2 entry points remain available. On a 4060 Ti at D=320, explicit V1 is an option when working memory is the priority.
+
+Run `python benchmarks/benchmark_dispatch.py --box 192` to compare the E-step and M-step paths on the same inputs. On an RTX 5090 with 1,024 particles, add `--calibrate-mstep` for D=192, 256 or 320 to save a local choice for that box. After the accuracy checks pass, the benchmark saves the path with lower warm median latency. The report lists the default used during measurement and the newly saved choice separately. Profiles live under `$XDG_CACHE_HOME/triton-cryoem` (default `~/.cache/triton-cryoem`) and match the device, OS release, PyTorch/CUDA build, Triton version and input shape. Restart existing workers to pick up a recalibration. Rerun calibration after a driver change.
 
 ```bash
 # 1. Run pytest unit verification suite (adjointness < 1e-5, chirality, kx=0 Hermitian, shifts, cubic, CUDA config audit)
