@@ -135,7 +135,7 @@
 | `_backproject_kernel`（V1 原子写 Scatter 对照） | 128–256 | 72–94 | 42–54 | **0** | **0** | 0 | **24**（低频球心排队瓶颈） |
 
 ### 4.3 物理伴随裁判锁成功拦截的边界与共轭缺陷记录
-1. **上游基线库 `warpem/torch-projectors v0.13.1` 在 $c=0$ 自共轭频点的 2 倍权重缺失缺陷（`SPEC.md §10.2`）**：独立实内积伴随恒等式 $\langle \mathcal{P}V, Y \rangle_{\mathbb{R},2} = \langle V, \mathcal{P}^*Y \rangle_{\mathbb{R},3}$ 检测发现，当二维非零频点（测度权重 $\beta=2$）反投影落入三维 $k_x=0$ 平面上的四个自共轭格点 `(0,0,0), (0,D/2,0), (D/2,0,0), (D/2,D/2,0)` 时，上游 `backproject_2d_to_3d_forw` 因 `r_eff2 == r_eff && d_eff2 == d_eff` 跳过了共轭伙伴累加，仅写入 $a y$ 而非正确的 $2 a \operatorname{Re}(y)$。裁判底座给出了精确的 $O(1)$ 闭式边界补偿并在 T4 上验证补偿后伴随误差降至 `5.67e-7`。
+1. **上游基线库 `warpem/torch-projectors v0.13.1` 在 $c=0$ 自共轭频点的 2 倍权重缺失缺陷（`SPEC.md §10.2`）**：独立实内积伴随恒等式 $\langle \mathcal{P}V, Y \rangle_{\mathbb{R},2} = \langle V, \mathcal{P}^*Y \rangle_{\mathbb{R},3}$ 检测发现，当二维非零频点（测度权重 $\beta=2$）反投影落入三维 $k_x=0$ 平面上的四个自共轭格点 `(0,0,0), (0,D/2,0), (D/2,0,0), (D/2,D/2,0)` 时，上游 `backproject_2d_to_3d_forw` 因 `r_eff2 == r_eff && d_eff2 == d_eff` 跳过了共轭伙伴累加，仅写入 $a y$ 而非正确的 $2 a \mathrm{Re}(y)$。裁判底座给出了精确的 $O(1)$ 闭式边界补偿并在 T4 上验证补偿后伴随误差降至 `5.67e-7`。
 2. **$1\times$ Catmull-Rom 三次插值跨 $k_x=0$ 负瓣折叠与非负分母保护**：在 `interpolation="cubic"` 模式下，即使连续采样点满足 $q_x \ge 0$，$4\times 4\times 4$ 模板的 $e_x = -1$ 邻点仍可能跨入 $c_x = -1 < 0$ 半空间。通过对 64 个角点逐点独立执行 Friedel 共轭折叠，并以 $|a|$ 累加权重分母 `G_den`（防止三次插值负旁瓣导致维纳滤波分母出现负值），在全部 25 组测试矩阵上实现 $\varepsilon_{\text{pair}} = 3.52 \times 10^{-8}$ 的严格伴随精度（见 `round2_validation_audit.json`）。
 
 ---
@@ -162,7 +162,7 @@
   * **金标准分辨率与原子模型验证**：Chen et al. (2013) 高频（`< 7.0 Å`）相位随机化去掩膜伪相关后达 **`FSC_true = 3.35 Å`**（紧致掩膜 `3.34 Å`，无掩膜 `3.72 Å`）；自动 $C_{\text{ref}}$ 加权 Guinier 锐化 **`B_auto = -139.7 Å²`**（$R^2 = 0.975$）；对齐官方 RELION **EMD-2660** 外部 `FSC_0.143 = 3.17 Å`（`FSC_0.5 = 3.62 Å`）；**PDB 3J79** rRNA 双螺旋 Watson–Crick 碱基对氢键阶梯及无头 **Coot 1.3.3** 局部实空间精修后的 `Phe50`/`Trp51` 芳香环（RMS 位移 `0.526 Å`，平均采样密度提升 `+2.62%`）清晰卡入电子密度云。
 * **用省下的 98% 显存与时间换取 $D = 360 \to 1024^3$ 超大框与频域超采样**（`benchmarks/results/largebox_and_oversampling_gfx1201.json`）：
   * 单张 16 GiB RX 9070 XT 零代码修改直跑 $D=540$（$1.5\times$，$\varepsilon_{\text{pair}} = 5.77\times 10^{-7}$，峰值显存 `1.26 / 1.71 GiB`）、$D=720$（$2.0\times$ RELION `pad=2`，$\varepsilon_{\text{pair}} = 3.61\times 10^{-8}$，峰值 `2.58 / 3.55 GiB` vs. 传统 4D 张量 `126.9 GiB`）及 **$D=1024$**（$N=128, M=64$ 峰值 `5.31 / 7.54 GiB` vs. 传统 4D 张量 `256.5 GiB`）。
-  * 在 2,947 张原生 $360 \times 360$ 颗粒子集消融中，$1\times$ Catmull–Rom 三次插值（`4.479 Å`）与 $1.5\times$（$540^3$，`4.481 Å`）/ $2.0\times$（$720^3$，`4.482 Å`）三线性超采样 + $\operatorname{sinc}^2$ 窗补偿均将对齐 **EMD-2660** 的外部 `FSC_0.143` 从 `4.596 Å` 推进 **`+0.12 Å`**，且 $1.5\times$ 已 100% 饱和外圈抗混叠增益（`OuterCC: 0.4105 → 0.4131`）同时省下 $2.37\times$ 三维体积。
+  * 在 2,947 张原生 $360 \times 360$ 颗粒子集消融中，$1\times$ Catmull–Rom 三次插值（`4.479 Å`）与 $1.5\times$（$540^3$，`4.481 Å`）/ $2.0\times$（$720^3$，`4.482 Å`）三线性超采样 + $\mathrm{sinc}^2$ 窗补偿均将对齐 **EMD-2660** 的外部 `FSC_0.143` 从 `4.596 Å` 推进 **`+0.12 Å`**，且 $1.5\times$ 已 100% 饱和外圈抗混叠增益（`OuterCC: 0.4105 → 0.4131`）同时省下 $2.37\times$ 三维体积。
 
 ---
 

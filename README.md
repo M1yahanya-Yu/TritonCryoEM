@@ -75,14 +75,14 @@ Because `TritonCryoEM` eliminates 4D intermediate slice buffers entirely, **a si
 | **`720³`** | **$2.0\times$ Oversampling** (RELION `pad=2`, $\varepsilon_{\text{pair}} = 3.61\times 10^{-8}$) | `1.39 GiB` | `126.9 GiB` *(OOM 80G)* | **`2.58 GiB`** / `1.40 MPose-P/s` | **`3.55 GiB`** / `7.15 kSlices/s` | `~17.4 s` |
 | **`1024³`** | **Giant Viral Capsid / Full CTF Delocalization Box** ($N=128$) | **`4.01 GiB`** | **`256.5 GiB`** *(>3× H100)* | **`5.31 GiB`** / `0.42 MPose-P/s` | **`7.54 GiB`** / `2.85 kSlices/s` | `~47.1 s` |
 
-On a **2,947-particle native $360 \times 360$ `EMPIAR-10028` ablation** with fixed poses/CTF, trading a fraction of saved VRAM/time for higher-order interpolation or Fourier oversampling + $\operatorname{sinc}^2$ gridding correction measurably improves peripheral density fidelity and external agreement with published RELION **EMD-2660**:
+On a **2,947-particle native $360 \times 360$ `EMPIAR-10028` ablation** with fixed poses/CTF, trading a fraction of saved VRAM/time for higher-order interpolation or Fourier oversampling + $\mathrm{sinc}^2$ gridding correction measurably improves peripheral density fidelity and external agreement with published RELION **EMD-2660**:
 
 | Gridding Mode (`2,947` Native `360×360` Particles) | Padded 3D Grid | Pure GPU M-Step | Unmasked Half-Map $\text{FSC}_{0.143}$ | External `vs EMD-2660` $\text{FSC}_{0.143}$ | High-Freq $\overline{\text{FSC}}_{8\to 3.6\text{ Å}}$ | Outer-Shell ($95\text{–}145\text{ Å}$) Real-Space CC |
 |---|---:|---:|---:|---:|---:|---:|
 | **`1.0×` Trilinear** | $360^3$ | **`0.60 s`** | `21.28 Å` | `4.596 Å` | `0.1829` | `0.4105` |
 | **`1.0×` Catmull–Rom Tricubic** | $360^3$ | `8.49 s` | **`14.81 Å`** | **`4.479 Å` (`+0.12 Å`)** | **`0.1876`** | `0.4102` |
-| **`1.5×` Oversampled + $\operatorname{sinc}^2$** | $540^3$ | **`3.57 s`** | `20.33 Å` | **`4.481 Å` (`+0.12 Å`)** | `0.1839` | **`0.4131`** |
-| **`2.0×` Oversampled + $\operatorname{sinc}^2$** (RELION `pad=2`) | $720^3$ | **`2.71 s`** | `20.34 Å` | **`4.482 Å` (`+0.12 Å`)** | `0.1832` | **`0.4131`** |
+| **`1.5×` Oversampled + $\mathrm{sinc}^2$** | $540^3$ | **`3.57 s`** | `20.33 Å` | **`4.481 Å` (`+0.12 Å`)** | `0.1839` | **`0.4131`** |
+| **`2.0×` Oversampled + $\mathrm{sinc}^2$** (RELION `pad=2`) | $720^3$ | **`2.71 s`** | `20.34 Å` | **`4.482 Å` (`+0.12 Å`)** | `0.1832` | **`0.4131`** |
 
 *(Notably, **$1.5\times$ oversampling ($540^3$) already 100% saturates the peripheral anti-aliasing correlation gain of $2.0\times$ ($720^3$)** at **$2.37\times$ smaller 3D voxel memory**!)*
 
