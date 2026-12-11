@@ -216,6 +216,27 @@ def download_one_stack(
                     offset = 0
                     total_expected = resp.length
                     mode = "wb"
+                elif resp.status in (301, 302, 303, 307, 308):
+                    loc = resp.getheader("Location") or ""
+                    _ = resp.read()
+                    _reset_keepalive_conn()
+                    if loc.endswith("/"):
+                        raise FileNotFoundError(f"EBI archive entry {rel_path} is an empty directory ({loc}), not an .mrcs file")
+                    # Immediately delegate redirected object to curl -L (-C -)
+                    before_sz = tmp_p.stat().st_size if tmp_p.exists() else 0
+                    _sp.run(
+                        [
+                            "curl", "-sS", "-L", "--fail", "-C", "-",
+                            "--connect-timeout", "20", "--max-time", "300",
+                            "-o", str(tmp_p), f"http://ftp.ebi.ac.uk{http_uri}",
+                        ],
+                        check=True,
+                    )
+                    after_sz = tmp_p.stat().st_size if tmp_p.exists() else 0
+                    session_bytes += max(0, after_sz - before_sz)
+                    validate_mrcs_header_and_size(tmp_p)
+                    tmp_p.replace(out_p)
+                    return out_p, True, session_bytes
                 else:
                     _ = resp.read()
                     raise RuntimeError(f"HTTP status {resp.status}")
@@ -239,6 +260,8 @@ def download_one_stack(
                         raise IOError(f"Corrupt .mrcs after download ({verr}); restarting clean") from verr
                     tmp_p.replace(out_p)
                     return out_p, True, session_bytes
+            except FileNotFoundError as fnf_err:
+                raise fnf_err
             except Exception as exc:
                 last_err = exc
                 _reset_keepalive_conn()
@@ -531,7 +554,7 @@ def main() -> None:
                 flush=True,
             )
 
-        if n_done in milestones or (n_done % 50 == 0):
+        if (n_done in milestones or (n_done % 50 == 0)) and n_done < total_stacks:
             rec, fsc_m, vA, vB = evaluate_current_fsc(f"stacks_{n_done}", cur_wall)
             history.append(rec)
             print(
@@ -569,7 +592,7 @@ def main() -> None:
                 "box_D": D,
                 "apix_A": apix,
                 "nyquist_A": round(2.0 * apix, 4),
-                "completed": n_done == total_stacks,
+                "completed": False,
                 "stacks_completed": n_done,
                 "stacks_total": total_stacks,
                 "particles_completed": particles_done,
@@ -586,57 +609,104 @@ def main() -> None:
             }
             out_json_p.write_text(json.dumps(out_doc, indent=2), encoding="utf-8")
 
-            if n_done == total_stacks:
-                fFull = ((G_num_A + G_num_B) / (G_den_A + G_den_B + args.wiener_tau)).to(torch.complex64).to(device)
-                vFull = torch.fft.fftshift(torch.fft.irfftn(fFull, s=(D, D, D))).cpu().numpy()
-                del fFull
+    # Unconditional finalization after processing all available physical .mrcs files on EBI:
+    n_done = len(done_stacks)
+    cur_wall = prev_wall_sec + (time.perf_counter() - t_wall_start)
+    rec, fsc_m, vA, vB = evaluate_current_fsc(f"final_stacks_{n_done}", cur_wall)
+    history.append(rec)
+    tmp_ckpt = work_dir / "checkpoint_d360_fp64.pt.tmp"
+    torch.save(
+        {
+            "G_num_A": G_num_A,
+            "G_den_A": G_den_A,
+            "G_num_B": G_num_B,
+            "G_den_B": G_den_B,
+            "done_stacks": sorted(done_stacks),
+            "particles_done": particles_done,
+            "gpu_fft_ms_accum": gpu_fft_ms_accum,
+            "gpu_mstep_ms_accum": gpu_mstep_ms_accum,
+            "elapsed_wall_sec": cur_wall,
+            "bytes_downloaded": bytes_downloaded,
+            "history": history,
+        },
+        str(tmp_ckpt),
+    )
+    tmp_ckpt.replace(ckpt_path)
 
-                # Apply Rosenthal-Henderson C_ref(k) Gold-Standard Figure-of-Merit filter for Coot / PyMOL atomic fitting!
-                ax = np.arange(-D // 2, D // 2, dtype=np.float32)
-                kz, ky, kx = np.meshgrid(ax, ax, ax, indexing="ij")
-                sh = np.rint(np.sqrt(kx * kx + ky * ky + kz * kz)).astype(np.int32)
-                fsc_arr = np.array(fsc_m["fsc"], dtype=np.float64)
-                k0143 = float(fsc_m["fsc_0143_shell"])
-                c_ref = np.zeros(D, dtype=np.float32)
-                c_ref[0] = 1.0
-                for r_i in range(1, len(fsc_arr) + 1):
-                    fv = max(0.0, float(fsc_arr[r_i - 1]))
-                    wf = math.sqrt((2.0 * fv) / (1.0 + fv))
-                    roll = 0.0 if r_i > k0143 + 5.0 else (0.5 * (1.0 + math.cos(math.pi * (r_i - (k0143 - 2.0)) / 7.0)) if r_i > k0143 - 2.0 else 1.0)
-                    c_ref[r_i] = float(wf * roll)
-                W3 = c_ref[np.clip(sh, 0, D - 1)]
-                F_full = np.fft.fftshift(np.fft.fftn(np.fft.fftshift(vFull)))
-                vFull_post = np.fft.fftshift(np.fft.ifftn(np.fft.ifftshift(F_full * W3))).real.astype(np.float32) * soft_mask
+    out_doc = {
+        "started_utc": start_iso,
+        "last_updated_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "dataset": "Full EMPIAR-10028 (Plasmodium falciparum 80S Ribosome, Native D=360, 1.34 A/px)",
+        "box_D": D,
+        "apix_A": apix,
+        "nyquist_A": round(2.0 * apix, 4),
+        "completed": True,
+        "stacks_completed": n_done,
+        "stacks_total": total_stacks,
+        "ebi_missing_directory_entries": total_stacks - n_done,
+        "particles_completed": particles_done,
+        "particles_total": total_curated,
+        "downloaded_gib": round(bytes_downloaded / (1024 ** 3), 3),
+        "pure_gpu_fft_sec": round(gpu_fft_ms_accum / 1000.0, 3),
+        "pure_gpu_mstep_sec": round(gpu_mstep_ms_accum / 1000.0, 3),
+        "pure_gpu_total_sec": round((gpu_fft_ms_accum + gpu_mstep_ms_accum) / 1000.0, 3),
+        "elapsed_wall_sec": round(cur_wall, 2),
+        "latest_fsc_0143_A": rec["gold_standard_fsc_0143_A"],
+        "latest_fsc_05_A": rec["gold_standard_fsc_05_A"],
+        "scaling_history": history,
+        "latest_fsc_curve": fsc_m,
+    }
+    out_json_p.write_text(json.dumps(out_doc, indent=2), encoding="utf-8")
 
-                emd_ref_p = meta_dir / "emd_2660.mrc"
-                if emd_ref_p.exists():
-                    try:
-                        with mrcfile.open(str(emd_ref_p), permissive=True) as mref:
-                            v_emd = np.asarray(mref.data, dtype=np.float32)
-                        if v_emd.shape == (D, D, D):
-                            fsc_vs_emd = compute_fsc_360(vFull * soft_mask, v_emd * soft_mask, apix)
-                            out_doc["fsc_vs_emd2660"] = {
-                                "fsc_05_A": fsc_vs_emd["fsc_05_A"],
-                                "fsc_0143_A": fsc_vs_emd["fsc_0143_A"],
-                            }
-                            out_json_p.write_text(json.dumps(out_doc, indent=2), encoding="utf-8")
-                            print(
-                                f"  [vs Published EMD-2660] Map-to-Map FSC_0.5 = {fsc_vs_emd['fsc_05_A']:.2f} A | "
-                                f"FSC_0.143 = {fsc_vs_emd['fsc_0143_A']:.2f} A",
-                                flush=True,
-                            )
-                    except Exception as exc_emd:
-                        print(f"  [WARN] EMD-2660 cross-FSC check skipped: {exc_emd}", flush=True)
+    fFull = ((G_num_A + G_num_B) / (G_den_A + G_den_B + args.wiener_tau)).to(torch.complex64).to(device)
+    vFull = torch.fft.fftshift(torch.fft.irfftn(fFull, s=(D, D, D))).cpu().numpy()
+    del fFull
 
-                save_mrc_compliant(work_dir / "empiar10028_full94k_D360_halfA.mrc", vA, apix)
-                save_mrc_compliant(work_dir / "empiar10028_full94k_D360_halfB.mrc", vB, apix)
-                save_mrc_compliant(work_dir / "empiar10028_full94k_D360_full.mrc", vFull, apix)
-                save_mrc_compliant(work_dir / "empiar10028_full94k_D360_postprocessed.mrc", vFull_post, apix)
+    ax = np.arange(-D // 2, D // 2, dtype=np.float32)
+    kz, ky, kx = np.meshgrid(ax, ax, ax, indexing="ij")
+    sh = np.rint(np.sqrt(kx * kx + ky * ky + kz * kz)).astype(np.int32)
+    fsc_arr = np.array(fsc_m["fsc"], dtype=np.float64)
+    k0143 = float(fsc_m["fsc_0143_shell"])
+    c_ref = np.zeros(D, dtype=np.float32)
+    c_ref[0] = 1.0
+    for r_i in range(1, len(fsc_arr) + 1):
+        fv = max(0.0, float(fsc_arr[r_i - 1]))
+        wf = math.sqrt((2.0 * fv) / (1.0 + fv))
+        roll = 0.0 if r_i > k0143 + 5.0 else (0.5 * (1.0 + math.cos(math.pi * (r_i - (k0143 - 2.0)) / 7.0)) if r_i > k0143 - 2.0 else 1.0)
+        c_ref[r_i] = float(wf * roll)
+    W3 = c_ref[np.clip(sh, 0, D - 1)]
+    F_full = np.fft.fftshift(np.fft.fftn(np.fft.fftshift(vFull)))
+    vFull_post = np.fft.fftshift(np.fft.ifftn(np.fft.ifftshift(F_full * W3))).real.astype(np.float32) * soft_mask
+
+    emd_ref_p = meta_dir / "emd_2660.mrc"
+    if emd_ref_p.exists():
+        try:
+            with mrcfile.open(str(emd_ref_p), permissive=True) as mref:
+                v_emd = np.asarray(mref.data, dtype=np.float32)
+            if v_emd.shape == (D, D, D):
+                fsc_vs_emd = compute_fsc_360(vFull * soft_mask, v_emd * soft_mask, apix)
+                out_doc["fsc_vs_emd2660"] = {
+                    "fsc_05_A": fsc_vs_emd["fsc_05_A"],
+                    "fsc_0143_A": fsc_vs_emd["fsc_0143_A"],
+                }
+                out_json_p.write_text(json.dumps(out_doc, indent=2), encoding="utf-8")
                 print(
-                    f"\n[COMPLETE!] Full {particles_done}-particle D=360 Gold-Standard FSC_0.143 = {rec['gold_standard_fsc_0143_A']:.2f} A! "
-                    f"Pure GPU time = {rec['pure_gpu_total_sec']:.3f}s | Total Wall = {cur_wall:.1f}s | Maps in {work_dir}",
+                    f"  [vs Published EMD-2660] Map-to-Map FSC_0.5 = {fsc_vs_emd['fsc_05_A']:.2f} A | "
+                    f"FSC_0.143 = {fsc_vs_emd['fsc_0143_A']:.2f} A",
                     flush=True,
                 )
+        except Exception as exc_emd:
+            print(f"  [WARN] EMD-2660 cross-FSC check skipped: {exc_emd}", flush=True)
+
+    save_mrc_compliant(work_dir / "empiar10028_full94k_D360_halfA.mrc", vA, apix)
+    save_mrc_compliant(work_dir / "empiar10028_full94k_D360_halfB.mrc", vB, apix)
+    save_mrc_compliant(work_dir / "empiar10028_full94k_D360_full.mrc", vFull, apix)
+    save_mrc_compliant(work_dir / "empiar10028_full94k_D360_postprocessed.mrc", vFull_post, apix)
+    print(
+        f"\n[COMPLETE!] Full {particles_done}-particle ({n_done}/{total_stacks} stacks) D=360 Gold-Standard FSC_0.143 = {rec['gold_standard_fsc_0143_A']:.2f} A! "
+        f"Pure GPU time = {rec['pure_gpu_total_sec']:.3f}s | Total Wall = {cur_wall:.1f}s | Maps in {work_dir}",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

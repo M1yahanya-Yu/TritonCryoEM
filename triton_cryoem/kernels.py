@@ -19,7 +19,7 @@ from triton_cryoem_kernels import (
     triton_project_v2,
 )
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 
 
 def wiener_reconstruct_3d(

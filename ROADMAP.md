@@ -1,56 +1,36 @@
-# TritonCryoEM `v0.2.0` Roadmap & Next-Version NVIDIA / Cross-Vendor Optimization Preview
+# TritonCryoEM `v0.2.0` Speedup & High-Resolution Mathematical Roadmap
 
-*(English & 中文双语技术路线预告 — Derived from 8-system bare-metal & cloud telemetry across RDNA 3, RDNA 4, Turing, Ada Lovelace, and Blackwell GPUs)*
-
----
-
-## Why a `$599` RX 9070 XT Outran `$1,199` RTX 4080 & `$1,599` RTX 4090 on `v0.1.x` Fused E-Step — And How `v0.2.0` Unlocks Massive Free NVIDIA Speedups
-
-During our 7-GPU community benchmark campaign (`v0.1.0`–`v0.1.1`) under the immutable SHA-256 referee (`cryo_bench_harness.py`), bare-metal measurements revealed a striking microarchitectural surprise on Fused E-Step pose search ($N = 1,024$ particles, $M = 64$ poses):
-
-| Box $D$ | RX 9070 XT (`64 CUs / 32 WGPs`, `$599`) | RTX 4080 (`76 SMs`, `$1,199`) | RTX 4090 (`128 SMs`, `$1,599`) | RTX 5090 (`170 SMs`, `$1,999`) |
-|---:|---:|---:|---:|---:|
-| **192** | **`2.267 ms`** (`28.9 MPose/s`) | `4.306 ms` (`15.2 MPose/s`) | `3.046 ms` (`21.5 MPose/s`) | `1.457 ms` (`45.0 MPose/s`) |
-| **256** | **`4.100 ms`** (`16.0 MPose/s`) | `7.479 ms` (`8.76 MPose/s`) | `5.038 ms` (`13.0 MPose/s`) | `2.580 ms` (`25.4 MPose/s`) |
-| **320** | **`6.779 ms`** (`9.67 MPose/s`) | `11.551 ms` (`5.67 MPose/s`) | `7.503 ms` (`8.73 MPose/s`) | `4.075 ms` (`16.1 MPose/s`) |
-
-Joint code-level & ISA audit (`Carbon × Astra`) uncovered **four concrete, non-overfitted optimizations** scheduled for **`v0.2.0`** that will unlock substantial free performance on high-SM NVIDIA Ada (`sm_89`) and Blackwell (`sm_120`) GPUs while further accelerating AMD ROCm:
+*(English & 中文双语技术演进路线图 — Quantified from 9-system bare-metal telemetry across Vega 20, RDNA 3, RDNA 4, Turing, Ada, and Blackwell GPUs plus first-principles theoretical headroom derivations)*
 
 ---
 
-### 1. Eliminating the High-SM `Split-K` Threshold Cliff on NVIDIA (`RTX 4080 / 4090 / 5090`)
-* **Root Cause Identified**: In `v0.1.x`, `triton_estep_pose_search_v2` partitions the `[N, M] = [1024, 64]` score matrix into $T = \lceil N/16 \rceil \cdot \lceil M/32 \rceil = 128$ tiles and triggers `Split-K` whenever $T < 2 \times \texttt{multi\_processor\_count}$:
-  * On **RX 9070 XT** (`multi_processor_count = 32` WGPs $\implies 2 \times 32 = 64 \le 128$), execution selects the **unsplit `(16, 32, 32)` 2D register-accumulated kernel**: **128 CTAs**, **0 atomic additions**, `65,536` final stores, and only **`0.875 B`** of ideal operand requests per frequency residual.
-  * On **RTX 4080 (`76 SMs`)**, **RTX 4090 (`128 SMs`)**, and **RTX 5090 (`170 SMs`)**, $T = 128 < 2 \times \text{SMs}$ forces the **Split-K `(4, 8, 128)` fallback**: spawning **`636,928` CTAs** and executing **`20,381,696` global FP32 `tl.atomic_add` score updates** at $D=320$, with **`3.50 B`** (`4×` higher!) operand request traffic per residual!
-* **`v0.2.0` Fix**: Replace the naive $T < 2 \cdot \text{SM}$ heuristic with wave-quantized tile sizing (`(16, 16)` / `(16, 32)` / `(32, 16)` unsplit tiles whenever $T \ge 0.75 \cdot \text{SM}$, or bounded `SPLIT_K in {2, 4}` static partial reduction without narrow `4×8` tiles), eliminating >20 million atomic additions per E-step on RTX 4080 / 4090 / 5090.
+## 1. Master Quantitative Headroom & Triage Matrix (`v0.1.2` Landed vs. `v0.2.0` High-Leverage Extensions)
 
-### 2. Per-Operator Hardware-Aware Dispatch (`algorithm="auto"`)
-* **Empirical Discovery Across 7 GPUs**:
-  * **E-Step**: `V2` (2D Morton slice cache + compact 3-component particle feature contraction) beats `V1` across **every tested GPU and every box size** (`1.5×–6.4×`).
-  * **M-Step**:
-    * On **AMD RDNA 3 (`780M`) & RDNA 4 (`RX 9070 XT`)**, `V2` Lock-Free CSR Plane-to-Brick Gather wins across **all box sizes** (`10.1×–10.5×` over `V1`).
-    * On **NVIDIA RTX 4090 (`torch 2.11+cu128`) & RTX 5090 (`torch 2.12+cu132`)**, `V2` CSR Brick Gather **also beats `V1` Atomic Scatter across all production Cryo-EM sizes $D \ge 192$** (`RTX 4090` $D=320$: `12.90 ms` V2 vs `22.08 ms` V1, **`1.71×` faster**; `RTX 5090 cu132` $D=320$: `9.57 ms` V2 vs `15.12 ms` V1, **`1.58×` faster**, CUDA Graph full E+M = **`13.01 ms`**!).
-    * At small cached box sizes ($D \le 128$) on NVIDIA Ada/Blackwell, dedicated in-L2 hardware `atomicAdd` units allow `V1` Scatter (`0.49–1.81 ms`) to avoid CSR setup overhead.
-* **`v0.2.0` Feature**: Introduce `algorithm="auto"` in `triton_cryoem` high-level wrappers (selecting optimal **per-operator** `V2 E-step` + `V1/V2 M-step` outside CUDA/HIP Graph capture while respecting `V2`-exclusive `shifts` and `interpolation="cubic"` capabilities, and keeping explicit `v1`/`v2` entry points 100% intact for ablation benchmarks).
+Every candidate algorithmic and microarchitectural optimization was subjected to first-principles analytical headroom modeling (`Carbon × Astra`) so low-yield paths are explicitly pruned while high-leverage extensions carry transparent quantitative bounds:
 
-### 3. Four-Launch CSR Setup Fusion in Lock-Free `V2` M-Step
-* **Target**: Reduce Windows WDDM and small-$D$ eager launch overhead in `triton_mstep_backproject_v2` (currently 8 Triton kernels + 4 buffer zeroings + 1 prefix scan) without introducing host synchronization or breaking `CUDAGraph` capture:
-  1. Fuse `_ctf_coeff_kernel` and `_gather_geometry_v2` (identical `ceil(N / 128)` per-particle grid) into a single preparation kernel;
-  2. Combine multi-buffer zero initialization;
-  3. Replace the post-`cumsum` `counts.zero_()` launch + upward atomic cursor with a **countdown CSR insertion cursor** (`old = tl.atomic_add(counts + brick_id, -1); slot = ends[brick_id] - old`), eliminating an entire global buffer reset pass.
-
-### 4. `CUDA 13.2` (`cu132`) Recommendation for NVIDIA Blackwell (`sm_120`)
-* Comparing our two independent **RTX 5090** submissions (`Linux PyTorch 2.10+cu128` vs `Windows PyTorch 2.12+cu132`): moving from `cu128` to **`cu132`** accelerated `_brick_gather_v2` (`D=192..320` M-step) by **33%–49%** (`14.20 ms -> 9.57 ms` at $D=320$) due to improved `ptxas` register allocation on Blackwell `sm_120` 64-voxel brick accumulators.
+| Extension / Optimization | Analytical Scaling Law | Headroom on 300 kV 80S Ribosome (`D=360, 3.35 Å`) | High-Impact Target Regime | Status / Triage |
+|---|---|---|---|---|
+| **Ada (`sm_89`) Non-Atomic E-Step + Device-Scoped M-Step Auto-Dispatch** | Unsplit `[16×32]` when $T \ge \text{SM}$; device-scoped V1/V2 M-step | — | **RTX 4060 Ti / 4080 / 4090**: eliminates multi-block `Split-K` score atomics at $N=1024, M=64$ | **✅ Landed in `v0.1.2` (PR #1)** |
+| **Blackwell (`sm_120`) Unsplit E-Step + 4-Launch CSR Setup Fusion** | Score tile traffic $4(3/B_M + 2/B_N)$ B/res; CSR launch ceiling $\le 13/9$ | Zero intrinsic resolution change | **RTX 5090 (`170 SMs`)**: **`2.86×–4.00×`** lower score-tile operand requests + removes `20.38M` atomics at $D=320$; small-$D$ CSR launch ceiling **`≤ 1.44×`** | **🚀 `v0.2.0` Core GPU** |
+| **1. Re-Extracted Anti-Delocalization Window Decoupling ($L_p > L_v$)** | $\delta(f) = \|\lambda\Delta f\,f - C_s\lambda^3 f^3\|$; $\mathbf{q} = (L_v/L_p)R\mathbf{k}$; 3D storage $\propto D_v^3$ | `0.11%–0.53%` packet clipping at `1.8 µm` median defocus, **`15.3%–21.4%` at `3.0 µm`** (`30.9%–36.5%` at `2.68 Å` Nyquist) | **`67%–84%` packet clipping** for `360 Å`-boxed `2.0 Å` targets (`300/200 kV`); **`6.58×` (`720→384`) to `18.90×` (`1024→384`)** 3D half-volume VRAM reduction (+ `int64` addressing for $D > 1288$) | **🚀 `v0.2.0` Core Bio** |
+| **2. Coarse-to-Fine Local $SO(3)$ Cone Search ($\to 0.35^\circ$) + Parseval-Calibrated Posterior Integration** | $B_{\theta,2} = \frac{4\pi^2}{9} r_{\text{rms}}^2 \Delta\theta^2$; $\ell = -\text{score}/(2 D^2\sigma_{\text{pix}}^2)$; quad error $\le 2\epsilon$ | Refining imposed $1.8^\circ \to 0.9^\circ \to 0.35^\circ$ removes `29–39` & `8.3–11.1 Å²` (**`~0.10–0.14 Å`** sensitivity for $0.9^\circ \to 0.35^\circ$; outer-shell loss `40.4% → 7.4%`) | Iterative E-M refinement from coarse poses; retaining $1-\epsilon = 99.9\%$ posterior mass bounds phasor error to `≤ 0.002` with **0×** 2D spectrum duplication in CSR gather | **🚀 `v0.2.0` Core Bio** |
+| **3. Single-Volume CSR Ewald Sphere Curvature Correction** | $x = \pi\lambda R / d^2$; $E_{\text{sh}} = \frac{\sin x}{x}$; $s(\rho) = \frac{\rho^2}{\kappa + \sqrt{\kappa^2-\rho^2}}$ | Modest `12.1%–19.6%` coherent-SNR loss (`~0.04–0.06 Å` sensitivity) | **200 kV ribosome at `2.5 Å` (`50.5%–72.0%` loss)** and **`500–800 Å` viral capsids (`80.1%–98.1%` loss at `3.5–3.0 Å`**, first coherence zero $d_{\text{zero}} = \sqrt{\lambda R} = 2.81\text{ Å}$); **`1×` 3D volume memory** via $X_s(-\mathbf{k}) = \overline{X_{-s}(\mathbf{k})}$ | **🚀 `v0.2.0` Regime-Specific** |
+| *Heavy Kaiser–Bessel NUFFT beyond $1.5\times$ Padding* | $S_{\text{lin}}(u) \simeq \frac{\pi^4}{45}(x/L_{\text{pad}})^4$ | **`~1.0–2.4 × 10⁻⁴ Å`** independent alias-noise sensitivity ($1.5\times$ already cuts ball alias power to $1.1\times 10^{-3}$ & saturates external FSC at `4.48 Å`) | Only relevant for ultra-tight $1.1\times\text{–}1.25\times$ support under extreme VRAM pressure | **✂️ Deprioritized / Pruned** |
+| *Unmasked Continuum Fourier PCG & $<0.35^\circ$ Continuous Gauss–Newton* | Continuum $A^*\Sigma^{-1}A$ is diagonal; $0.35^\circ \to 0^\circ$ leaves $B_{\theta,2} \approx 1.5\text{–}2.0\text{ Å}^2$ | **`0` continuum isotropic/missing-cone gain** (without real-space mask prior); **`0.018–0.024 Å`** below $0.35^\circ$ | Only coupled with explicit spatial-support / learned priors | **✂️ Deprioritized / Pruned** |
 
 ---
 
-## 中文版新版本 (`v0.2.0`) N 卡与跨平台提速路线预告
+## 2. 中文版 `v0.2.0` 显卡提速与高分辨数理演进路线图（含定量理论上限与低收益裁剪说明）
 
-基于目前收集到的 **7 款显卡、8 套实测环境**（覆盖轻薄本核显 `Radeon 780M`、`Tesla T4`、`RTX 4060 Ti`、`RTX 4080`、`RX 9070 XT`、`RTX 4090` 以及两台不同系统/CUDA 版本的 `RTX 5090`），我们与 **Astra** 联合定位了 N 卡在下一版本（`v0.2.0`）可直接解锁的三大性能富矿：
+基于目前横跨 **2018–2026 八款 GPU（九套系统）** 的实测数据，以及 **Carbon × Astra (`ultra`)** 完成的第一性原理理论空间测算，我们将优化路线严格划分为 **“已落地（`v0.1.2`）”、“高理论收益核心演进（`v0.2.0`）”** 与 **“理论剩余空间微弱、主动裁剪项”**：
 
-1. **解除高 SM 数量 N 卡（4080 / 4090 / 5090）上的 `Split-K` 阈值悬崖**：
-   当前 `v0.1.x` 在 $N=1024, M=64$ 下共有 $T=128$ 个二维分块；`RX 9070 XT`（ROCm 报告 `32` WGP）恰好命中**无原子写 `(16, 32, 32)` 整块寄存器累加路径**（这也是为什么 `$599` 的 9070 XT 在 E-step 上以 `2.27 ms` 反超了 `$1,599` 的 RTX 4090 `3.05 ms`！），而 `76~170 SM` 的高端 N 卡因 $T < 2\times \text{SM}$ 跌入了 `Split-K (4, 8, 128)` 分支，产生了 **2,038 万次 `atomic_add`** 与 4 倍操作数请求流量。`v0.2.0` 优化该分派启发式与二维分块尺寸后，**RTX 4080 / 4090 / 5090 的 E-step 吞吐将迎来大幅免费跃升**！
-2. **`CUDA 13.2 (cu132)` 对 Blackwell (`RTX 5090`) 无锁 Gather 的巨大加成 & `V2` 在 4090/5090 大尺寸上的全面反超**：
-   最新合入的 **RTX 4090** 与第二张 **RTX 5090 (`cu132`)** 实测证实：在真实电镜主流生产尺寸（$D \ge 192$）下，**`Triton V2`（无锁 CSR 砖块 Gather）绝非“仅对 A 卡有效”——它在 RTX 4090 与 RTX 5090 (`cu132`) 的 M-step 上同样全面击败了 `V1` 原子写 Scatter**（在 $D=320$ 下，RTX 4090 `V2` `12.90 ms` vs `V1` `22.08 ms` 快 **1.71×**；RTX 5090 `cu132` `V2` `9.57 ms` vs `V1` `15.12 ms` 快 **1.58×**，较 `cu128` 更是提速 **48%**，开启 CUDA Graph 后单卡每秒可跑 **76.9 轮**完整 $320^3$ E+M 精修！）。
-3. **按算子独立混合自适应调度（`algorithm="auto"`）与 CSR 前置 4 算子融合**：
-   在 `v0.2.0` 中支持小盒尺寸（$D \le 128$）N 卡自动采用 `V2 E-step + V1 L2-Atomic M-step`、中大尺寸与全尺寸 A 卡自动采用 `V2 E-step + V2 Gather M-step`，并通过倒计时原子游标（`atomic_add(counts, -1)`）与几何/CTF 预计算融合削减 Windows WDDM 下的小算子启动开销。
+1. **已在 `v0.1.2` 落地的 N 卡调度优化（PR #1）与待解锁的 Blackwell `sm_120` 空间**：
+   * `v0.1.2` 已针对 NVIDIA Ada（`sm_89`，RTX 4060 Ti / 4080 / 4090）启用单波无原子写阈值（$T \ge \text{SM}$ 时直走 `[16×32]` 寄存器归约）及设备级 M-step 自动分发器（`algorithm="auto"`）。
+   * `v0.2.0` 将进一步消除 **170 SM 的 RTX 5090 (`sm_120`)** 在 $N=1024, M=64$（$T=128 < 2\times 170$）下回退窄分块 `(4×8)` / `(8×8)` Split-K 带来的 **`2.86×–4.00×` 打分核操作数请求膨胀**与 **2,038 万次 `atomic_add`**，并通过倒计时游标融合 4 次 CSR 前置启动（小盒启动开销理论加速上限 $13/9 = 1.44\times$）。
+2. **三项高理论收益结构生物学扩展（`v0.2.0` 核心）**：
+   * **重框防离域二维大窗口与紧凑三维体尺度解耦（$\mathbf{q} = (L_v/L_p)R\mathbf{k}$）**：在 $3.35\text{ Å}$ 下，原盒 $482.4\text{ Å}$ 对中位散焦 $1.8\ \mu\text{m}$ 颗粒仅裁切 `0.11%–0.53%` 离域波包，但对 **$3.0\ \mu\text{m}$ 高散焦颗粒裁切达 `15.3%–21.4%`（Nyquist `2.68 Å` 处达 `30.9%–36.5%`）**，对 `360 Å` 紧框冲击 `2.0 Å` 的数据更是损失 **`67%–84%`**（对已裁切颗粒栈做零填充无法找回已丢失条纹）。将重框的 $D_p \in \{720, 1024\}$ 大颗粒映射到 $D_v = 384$ 三维体，可直接缩减 **`6.58×–18.90×` 三维半体存储**（配合 $D > 1288$ 的 64 位寻址）。
+   * **单颗粒局部 $SO(3)$ 粗到细搜索（终止于 $\Delta\theta \approx 0.35^\circ$）+ $2D^2\sigma_{\text{pix}}^2$ 校准后验积分**：角度网格量化等效模糊因子为 $B_{\theta,2} = \frac{4\pi^2}{9} r_{\text{rms}}^2 \Delta\theta^2$；把局部搜索网格从 $1.8^\circ \to 0.9^\circ \to 0.35^\circ$ 加密，可消除 `29–39 Å²` 与 `8.3–11.1 Å²` 角度模糊（$0.9^\circ \to 0.35^\circ$ 对应 **`~0.10–0.14 Å`** 条件分辨率增益，外缘振幅损失从 `40.4%` 压至 `7.4%`）；配合保留 $1-\epsilon = 99.9\%$ 后验概率质量的软边缘化（CSR Gather 内共享单份二维频谱，零显存复制，单位相子积分误差 $\le 2\epsilon = 0.002$）。
+   * **面向 200 kV 电镜与大型病毒衣壳的单体无锁 CSR 埃瓦尔德球曲率校正**：在球壳/实球相干模型（$E_{\text{sh}} = \frac{\sin x}{x}, x = \pi\lambda R / d^2$）下，300 kV 核糖体在 $3.35\text{ Å}$ 处忽略曲率仅损失 `12.1%–19.6%` 相干信噪比（`~0.04–0.06 Å`），但在 **200 kV 电镜 `2.5 Å` 处损失高达 `50.5%–72.0%`**，在 **`800 Å` 大型病毒衣壳 `3.5–3.0 Å` 处损失达 `80.1%–98.1%`**（`2.81 Å` 处即跨过首个相干零点发生相位反转）！利用有理化矢高 $s(\rho) = \rho^2/(\kappa+\sqrt{\kappa^2-\rho^2})$ 与跨边带负频共轭折叠 $X_s(-\mathbf{k}) = \overline{X_{-s}(\mathbf{k})}$，仅需 **$1\times$ 单复数半体显存**即可无锁修正。
+3. **经理论测算主动裁剪的低收益分支**：
+   * **$1.5\times$ 零填充之上的重型 Kaiser–Bessel NUFFT 核**：三线性插值经 $\operatorname{sinc}^2$ 除窗后的残余混叠功率按 $\frac{\pi^4}{45}(x/L_{\text{pad}})^4$ 四次方衰减，$1.5\times$（$540^3$）已将球平均相对混叠功率压至 $1.10\times 10^{-3}$（独立混叠噪声模型下继续换重型 KB 核的理论分辨率增量仅 **`~1–2 × 10⁻⁴ Å`**，与实测 `4.48 Å` 饱和完全吻合）。
+   * **无实空间支撑先验的纯频域 PCG 与 $<0.35^\circ$ 连续 Gauss–Newton**：连续频域正规算子即便在优势取向下依然对角（缺失取向锥 Fisher 信息为零，纯频域 PCG 无法无中生有）；而网格细化至 $0.35^\circ$ 后残余量化模糊仅剩 `1.5–2.0 Å²`（对应 **`0.018–0.024 Å`**），继续做连续 5 参数 Gauss–Newton 性价比极低，故一并精简。

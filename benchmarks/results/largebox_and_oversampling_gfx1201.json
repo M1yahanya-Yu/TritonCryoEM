@@ -1,0 +1,65 @@
+{
+  "gpu": "AMD Radeon RX 9070 XT (gfx1201, 16 GiB GDDR6, 64 MiB Infinity Cache)",
+  "adjointness_large_boxes_fp32": [
+    {"D": 540, "N": 12, "eps_pair": 5.770e-07},
+    {"D": 720, "N": 8, "eps_pair": 3.613e-08}
+  ],
+  "large_box_scaling_benchmarks": [
+    {
+      "D": 360, "batch_N": 256, "M_poses": 64, "half_vol_mib": 179.0,
+      "theoretical_unfused_4d_N1024_gib": 31.8,
+      "estep_ms": 2.76, "estep_mpose_part_per_s": 5.94, "estep_peak_vram_gib": 0.48, "est_94k_estep_sec": 1.0,
+      "mstep_ms": 10.68, "mstep_kslices_per_s": 23.97, "mstep_peak_vram_gib": 0.63, "est_94k_mstep_single_vol_sec": 3.9
+    },
+    {
+      "D": 512, "batch_N": 256, "M_poses": 64, "half_vol_mib": 514.0,
+      "theoretical_unfused_4d_N1024_gib": 64.2,
+      "estep_ms": 6.21, "estep_mpose_part_per_s": 2.64, "estep_peak_vram_gib": 1.11, "est_94k_estep_sec": 2.3,
+      "mstep_ms": 19.47, "mstep_kslices_per_s": 13.15, "mstep_peak_vram_gib": 1.49, "est_94k_mstep_single_vol_sec": 7.1
+    },
+    {
+      "D": 540, "batch_N": 256, "M_poses": 64, "half_vol_mib": 602.9,
+      "theoretical_unfused_4d_N1024_gib": 71.5,
+      "estep_ms": 6.62, "estep_mpose_part_per_s": 2.48, "estep_peak_vram_gib": 1.26, "est_94k_estep_sec": 2.4,
+      "mstep_ms": 19.99, "mstep_kslices_per_s": 12.80, "mstep_peak_vram_gib": 1.71, "est_94k_mstep_single_vol_sec": 7.3
+    },
+    {
+      "D": 720, "batch_N": 256, "M_poses": 64, "half_vol_mib": 1427.8,
+      "theoretical_unfused_4d_N1024_gib": 126.9,
+      "estep_ms": 11.70, "estep_mpose_part_per_s": 1.40, "estep_peak_vram_gib": 2.58, "est_94k_estep_sec": 4.3,
+      "mstep_ms": 35.82, "mstep_kslices_per_s": 7.15, "mstep_peak_vram_gib": 3.55, "est_94k_mstep_single_vol_sec": 13.1
+    },
+    {
+      "D": 1024, "batch_N": 128, "M_poses": 64, "half_vol_mib": 4104.0,
+      "theoretical_unfused_4d_N1024_gib": 256.5,
+      "estep_ms": 19.35, "estep_mpose_part_per_s": 0.42, "estep_peak_vram_gib": 5.31, "est_94k_estep_sec": 14.2,
+      "mstep_ms": 44.97, "mstep_kslices_per_s": 2.85, "mstep_peak_vram_gib": 7.54, "est_94k_mstep_single_vol_sec": 32.9
+    }
+  ],
+  "empiar10028_native360_2947ptcls_oversampling_ablation": [
+    {
+      "mode": "1.0x_trilinear_D360", "D_pad": 360, "interpolation": "linear", "particles": 2947,
+      "mstep_gpu_sec": 0.595, "halfmap_fsc_true_0143_A": 8.848, "halfmap_fsc_unmasked_0143_A": 21.279,
+      "vs_emd2660_fsc_05_A": 9.541, "vs_emd2660_fsc_0143_A": 4.596,
+      "vs_emd2660_mean_fsc_8_to_3p6A": 0.1829, "vs_emd2660_whole_cc": 0.4093, "vs_emd2660_outer_shell_cc": 0.4105
+    },
+    {
+      "mode": "1.0x_cubic_D360", "D_pad": 360, "interpolation": "cubic", "particles": 2947,
+      "mstep_gpu_sec": 8.491, "halfmap_fsc_true_0143_A": 8.819, "halfmap_fsc_unmasked_0143_A": 14.809,
+      "vs_emd2660_fsc_05_A": 9.492, "vs_emd2660_fsc_0143_A": 4.479,
+      "vs_emd2660_mean_fsc_8_to_3p6A": 0.1876, "vs_emd2660_whole_cc": 0.4107, "vs_emd2660_outer_shell_cc": 0.4102
+    },
+    {
+      "mode": "1.5x_oversampled_D540", "D_pad": 540, "interpolation": "linear", "particles": 2947,
+      "mstep_gpu_sec": 3.568, "halfmap_fsc_true_0143_A": 8.848, "halfmap_fsc_unmasked_0143_A": 20.334,
+      "vs_emd2660_fsc_05_A": 9.545, "vs_emd2660_fsc_0143_A": 4.481,
+      "vs_emd2660_mean_fsc_8_to_3p6A": 0.1839, "vs_emd2660_whole_cc": 0.4115, "vs_emd2660_outer_shell_cc": 0.4131
+    },
+    {
+      "mode": "2.0x_oversampled_D720", "D_pad": 720, "interpolation": "linear", "particles": 2947,
+      "mstep_gpu_sec": 2.710, "halfmap_fsc_true_0143_A": 8.851, "halfmap_fsc_unmasked_0143_A": 20.336,
+      "vs_emd2660_fsc_05_A": 9.553, "vs_emd2660_fsc_0143_A": 4.482,
+      "vs_emd2660_mean_fsc_8_to_3p6A": 0.1832, "vs_emd2660_whole_cc": 0.4113, "vs_emd2660_outer_shell_cc": 0.4131
+    }
+  ]
+}
