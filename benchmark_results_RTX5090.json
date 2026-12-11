@@ -1,0 +1,1609 @@
+{
+  "timestamp_utc": "2026-12-11T14:25:06Z",
+  "gpu_tag": "RTX5090",
+  "harness_sha256": "746AA49B5557EF12256AE3F6024CCF1AA3E92BF278699DA1B50929B1B5872162",
+  "spec_sha256": "5F6AE2E81EE062DF4F41460E4EBF95DD0517C899934F7938EC83C1A3A3CDBCEE",
+  "environment": {
+    "os": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "python_version": "3.13.13",
+    "torch_version": "2.10.0+cu128",
+    "is_hip": false,
+    "rocm_hip_version": null,
+    "cuda_version": "12.8",
+    "gpu_name": "NVIDIA GeForce RTX 5090",
+    "arch_code": "NVIDIA GeForce RTX 5090",
+    "torch_projectors_available": false,
+    "measured_dram_peak_gbps": 1530.33,
+    "measured_cache_peak_gbps": 4037.02
+  },
+  "verification": {
+    "check1a_fp64_reference": {
+      "fp64_max_adjoint_eps_pair": 1.2348172131403403e-16,
+      "fp64_max_adjoint_eps_norm": 3.240077492882119e-17,
+      "fp64_max_hermitian_boundary_err": 0.0,
+      "chiral_24pose_oriented_det": 26.0,
+      "chiral_24pose_oracle_rel_l2": 9.534747820376089e-17,
+      "ctf_polar_vs_quadratic_max_abs_diff": 7.854827899222983e-14
+    },
+    "autotune_cross_platform_audit": {
+      "actual_is_hip": false,
+      "hip_branch": {
+        "project": {
+          "num_configs": 12,
+          "waves_per_eu": [
+            1,
+            2,
+            4
+          ]
+        },
+        "estep": {
+          "num_configs": 36,
+          "waves_per_eu": [
+            1,
+            2,
+            4
+          ]
+        },
+        "backproject": {
+          "num_configs": 12,
+          "waves_per_eu": [
+            1,
+            2,
+            4
+          ]
+        }
+      },
+      "cuda_branch": {
+        "project": {
+          "num_configs": 8,
+          "num_stages": [
+            1,
+            2
+          ]
+        },
+        "estep": {
+          "num_configs": 24,
+          "num_stages": [
+            1,
+            2
+          ]
+        },
+        "backproject": {
+          "num_configs": 8,
+          "num_stages": [
+            1,
+            2
+          ]
+        }
+      }
+    },
+    "check1b_gpu_fp32_suites": {
+      "pytorch_ref": {
+        "gpu_fp32_corr_eps_pair": 2.168295761334384e-07,
+        "gpu_fp32_corr_eps_norm": 5.0457375132018804e-08,
+        "gpu_fp32_indep_eps_pair": 2.417900920814666e-07,
+        "gpu_fp32_indep_eps_norm": 6.69907908929828e-09,
+        "project_vs_ref_rel_l2": 0.0,
+        "adjoint_vs_ref_rel_l2": 7.425588748510355e-08,
+        "hermitian_boundary_err": 0.0,
+        "unit_estep_rel_l2": 0.0,
+        "unit_estep_zero_residual_ratio": 0.0,
+        "unit_mstep_gnum_rel_l2": 6.475228839378778e-08,
+        "unit_mstep_gden_rel_l2": 7.61472185906704e-08
+      },
+      "triton_v1": {
+        "gpu_fp32_corr_eps_pair": 1.6048087909875978e-07,
+        "gpu_fp32_corr_eps_norm": 4.005178500909447e-08,
+        "gpu_fp32_indep_eps_pair": 6.905811946838751e-07,
+        "gpu_fp32_indep_eps_norm": 4.457318692204896e-09,
+        "project_vs_ref_rel_l2": 1.925824391732964e-07,
+        "adjoint_vs_ref_rel_l2": 2.975334873017789e-07,
+        "hermitian_boundary_err": 0.0,
+        "unit_estep_rel_l2": 5.805847795318723e-08,
+        "unit_estep_zero_residual_ratio": 1.474613718621936e-14,
+        "unit_mstep_gnum_rel_l2": 1.8220390613619926e-07,
+        "unit_mstep_gden_rel_l2": 1.6854699369015989e-07
+      },
+      "triton_v2": {
+        "gpu_fp32_corr_eps_pair": 3.945387882231784e-08,
+        "gpu_fp32_corr_eps_norm": 8.605514804906574e-09,
+        "gpu_fp32_indep_eps_pair": 5.653591518726287e-07,
+        "gpu_fp32_indep_eps_norm": 5.302815357067594e-09,
+        "project_vs_ref_rel_l2": 1.925824391732964e-07,
+        "adjoint_vs_ref_rel_l2": 2.9728231551238384e-07,
+        "hermitian_boundary_err": 0.0,
+        "unit_estep_rel_l2": 7.130384987874558e-08,
+        "unit_estep_zero_residual_ratio": 1.4900139634491452e-14,
+        "unit_mstep_gnum_rel_l2": 1.4709136232146554e-07,
+        "unit_mstep_gden_rel_l2": 1.8163658974728427e-07
+      }
+    }
+  },
+  "benchmarks": {
+    "D_64": {
+      "D": 64,
+      "H": 33,
+      "r_cutoff": 31,
+      "N_particles": 1024,
+      "M_poses": 64,
+      "snr": 0.2,
+      "wiener_tau": 5.0,
+      "num_omega_freqs": 1532,
+      "num_c_nonredundant_freqs": 1501,
+      "chiral_asymmetry_l2": 1.3506,
+      "implementations": {
+        "pytorch_ref": {
+          "project_only": {
+            "compile_autotune_ms": 3.633,
+            "avg_ms": 3.477,
+            "median_ms": 3.4416,
+            "min_ms": 3.4078,
+            "p95_ms": 3.6304,
+            "peak_vram_mib": 34.48,
+            "working_vram_delta_mib": 5.53,
+            "slices_per_sec": 18406.67
+          },
+          "estep": {
+            "compile_autotune_ms": 9.944,
+            "avg_ms": 9.8596,
+            "median_ms": 9.8496,
+            "min_ms": 9.7736,
+            "p95_ms": 10.0322,
+            "peak_vram_mib": 73.5,
+            "working_vram_delta_mib": 45.08,
+            "pose_particles_per_sec": 6646922.8,
+            "slices_per_sec_equiv": 6646922.8,
+            "cold_tensor_io_gbps": 1.9,
+            "cold_tensor_io_pct_dram_peak": 0.12,
+            "effective_trilinear_io_gbps": 2.42,
+            "effective_trilinear_io_pct_dram_peak": 0.16,
+            "unfused_logical_bandwidth_gbps": 82.13,
+            "unfused_logical_pct_cache_peak": 2.03
+          },
+          "mstep": {
+            "compile_autotune_ms": 17.048,
+            "avg_ms": 16.3086,
+            "median_ms": 16.2192,
+            "min_ms": 16.1504,
+            "p95_ms": 16.6558,
+            "peak_vram_mib": 61.45,
+            "working_vram_delta_mib": 30.14,
+            "slices_per_sec": 62788.96,
+            "cold_tensor_io_gbps": 1.16,
+            "cold_tensor_io_pct_dram_peak": 0.08,
+            "effective_scatter_traffic_gbps": 10.21,
+            "effective_scatter_pct_dram_peak": 0.67,
+            "effective_scatter_pct_cache_peak": 0.25
+          },
+          "em_combined_avg_ms": 26.1682,
+          "pose_accuracy": {
+            "exact_match_rate": 1.0,
+            "geodesic_mean_deg": 1e-06,
+            "geodesic_max_deg": 3e-06,
+            "geodesic_f32_trace_mean_deg": 0.005431
+          },
+          "fsc_vs_gt": {
+            "r_max": 31,
+            "fsc_mean": 0.8036,
+            "fsc_q25": 0.9682,
+            "fsc_q50": 0.9187,
+            "fsc_q75": 0.6732,
+            "fsc_nyquist_minus_1": 0.226,
+            "fsc_min": 0.226,
+            "fsc_05_shell_k": 26.91,
+            "fsc_05_nyquist_frac": 0.8409,
+            "fsc_05_resolution_A": 2.378,
+            "fsc_0143_shell_k": 31.0,
+            "fsc_0143_nyquist_frac": 0.9688,
+            "fsc_0143_resolution_A": 2.065
+          },
+          "fsc_vs_mirror_chiral_control": {
+            "fsc_mean": 0.0789,
+            "fsc_q50": -0.0113
+          },
+          "vs_pytorch_ref": {}
+        },
+        "triton_v1": {
+          "project_only": {
+            "compile_autotune_ms": 1720.982,
+            "avg_ms": 0.0444,
+            "median_ms": 0.0421,
+            "min_ms": 0.039,
+            "p95_ms": 0.0645,
+            "peak_vram_mib": 33.84,
+            "working_vram_delta_mib": 1.03,
+            "slices_per_sec": 1441441.44
+          },
+          "estep": {
+            "compile_autotune_ms": 5399.634,
+            "avg_ms": 0.3317,
+            "median_ms": 0.3279,
+            "min_ms": 0.3241,
+            "p95_ms": 0.3534,
+            "peak_vram_mib": 35.09,
+            "working_vram_delta_mib": 2.81,
+            "pose_particles_per_sec": 197576123.0,
+            "slices_per_sec_equiv": 197576123.0,
+            "cold_tensor_io_gbps": 56.33,
+            "cold_tensor_io_pct_dram_peak": 3.68,
+            "effective_trilinear_io_gbps": 71.99,
+            "effective_trilinear_io_pct_dram_peak": 4.7,
+            "unfused_logical_bandwidth_gbps": 2441.2,
+            "unfused_logical_pct_cache_peak": 60.47
+          },
+          "mstep": {
+            "compile_autotune_ms": 3650.493,
+            "avg_ms": 0.4869,
+            "median_ms": 0.4841,
+            "min_ms": 0.4577,
+            "p95_ms": 0.5852,
+            "peak_vram_mib": 36.75,
+            "working_vram_delta_mib": 1.58,
+            "slices_per_sec": 2103101.25,
+            "cold_tensor_io_gbps": 39.02,
+            "cold_tensor_io_pct_dram_peak": 2.55,
+            "effective_scatter_traffic_gbps": 341.91,
+            "effective_scatter_pct_dram_peak": 22.34,
+            "effective_scatter_pct_cache_peak": 8.47
+          },
+          "em_combined_avg_ms": 0.8186,
+          "pose_accuracy": {
+            "exact_match_rate": 1.0,
+            "geodesic_mean_deg": 1e-06,
+            "geodesic_max_deg": 3e-06,
+            "geodesic_f32_trace_mean_deg": 0.005431
+          },
+          "fsc_vs_gt": {
+            "r_max": 31,
+            "fsc_mean": 0.8036,
+            "fsc_q25": 0.9682,
+            "fsc_q50": 0.9187,
+            "fsc_q75": 0.6732,
+            "fsc_nyquist_minus_1": 0.226,
+            "fsc_min": 0.226,
+            "fsc_05_shell_k": 26.91,
+            "fsc_05_nyquist_frac": 0.8409,
+            "fsc_05_resolution_A": 2.378,
+            "fsc_0143_shell_k": 31.0,
+            "fsc_0143_nyquist_frac": 0.9688,
+            "fsc_0143_resolution_A": 2.065
+          },
+          "fsc_vs_mirror_chiral_control": {
+            "fsc_mean": 0.0789,
+            "fsc_q50": -0.0113
+          },
+          "vs_pytorch_ref": {
+            "project_rel_l2": 1.5349133406004135e-07,
+            "scores_rel_l2": 5.3857942010730603e-08,
+            "gnum_rel_l2": 6.015069448929865e-07,
+            "gden_rel_l2": 4.6076378041610203e-07,
+            "vrec_rel_l2": 5.465771358774894e-07
+          },
+          "cuda_hip_graph_replay": {
+            "supported": true,
+            "eager_em_iter_ms": 0.7162,
+            "graph_em_iter_ms": 0.6423,
+            "speedup_x": 1.115,
+            "replay_scores_rel_l2": 0.0,
+            "replay_gnum_rel_l2": 1.1872076167023827e-07,
+            "replay_gden_rel_l2": 9.588735778558042e-08
+          }
+        },
+        "triton_v2": {
+          "project_only": {
+            "compile_autotune_ms": 1727.286,
+            "avg_ms": 0.0461,
+            "median_ms": 0.0434,
+            "min_ms": 0.0404,
+            "p95_ms": 0.0658,
+            "peak_vram_mib": 38.23,
+            "working_vram_delta_mib": 1.56,
+            "slices_per_sec": 1388286.33
+          },
+          "estep": {
+            "compile_autotune_ms": 3405.799,
+            "avg_ms": 0.2256,
+            "median_ms": 0.2237,
+            "min_ms": 0.2181,
+            "p95_ms": 0.2473,
+            "peak_vram_mib": 55.7,
+            "working_vram_delta_mib": 19.03,
+            "pose_particles_per_sec": 290496453.9,
+            "slices_per_sec_equiv": 290496453.9,
+            "cold_tensor_io_gbps": 82.82,
+            "cold_tensor_io_pct_dram_peak": 5.41,
+            "effective_trilinear_io_gbps": 105.84,
+            "effective_trilinear_io_pct_dram_peak": 6.92,
+            "unfused_logical_bandwidth_gbps": 3589.3,
+            "unfused_logical_pct_cache_peak": 88.91
+          },
+          "mstep": {
+            "compile_autotune_ms": 983.507,
+            "avg_ms": 2.0114,
+            "median_ms": 2.0146,
+            "min_ms": 1.9807,
+            "p95_ms": 2.0329,
+            "peak_vram_mib": 71.96,
+            "working_vram_delta_mib": 32.41,
+            "slices_per_sec": 509098.14,
+            "cold_tensor_io_gbps": 9.44,
+            "cold_tensor_io_pct_dram_peak": 0.62,
+            "effective_scatter_traffic_gbps": 82.77,
+            "effective_scatter_pct_dram_peak": 5.41,
+            "effective_scatter_pct_cache_peak": 2.05
+          },
+          "em_combined_avg_ms": 2.237,
+          "pose_accuracy": {
+            "exact_match_rate": 1.0,
+            "geodesic_mean_deg": 1e-06,
+            "geodesic_max_deg": 3e-06,
+            "geodesic_f32_trace_mean_deg": 0.005431
+          },
+          "fsc_vs_gt": {
+            "r_max": 31,
+            "fsc_mean": 0.8036,
+            "fsc_q25": 0.9682,
+            "fsc_q50": 0.9187,
+            "fsc_q75": 0.6732,
+            "fsc_nyquist_minus_1": 0.226,
+            "fsc_min": 0.226,
+            "fsc_05_shell_k": 26.91,
+            "fsc_05_nyquist_frac": 0.8409,
+            "fsc_05_resolution_A": 2.378,
+            "fsc_0143_shell_k": 31.0,
+            "fsc_0143_nyquist_frac": 0.9688,
+            "fsc_0143_resolution_A": 2.065
+          },
+          "fsc_vs_mirror_chiral_control": {
+            "fsc_mean": 0.0789,
+            "fsc_q50": -0.0113
+          },
+          "vs_pytorch_ref": {
+            "project_rel_l2": 1.5349133406004135e-07,
+            "scores_rel_l2": 7.139949342601196e-08,
+            "gnum_rel_l2": 7.289068790350559e-07,
+            "gden_rel_l2": 5.287117665919655e-07,
+            "vrec_rel_l2": 1.106701339938559e-06
+          },
+          "cuda_hip_graph_replay": {
+            "supported": true,
+            "eager_em_iter_ms": 2.144,
+            "graph_em_iter_ms": 2.0955,
+            "speedup_x": 1.023,
+            "replay_scores_rel_l2": 0.0,
+            "replay_gnum_rel_l2": 2.1445733579691551e-07,
+            "replay_gden_rel_l2": 1.4850891427822568e-07
+          }
+        }
+      },
+      "triton_best_configs": {
+        "_backproject_kernel": {
+          "kwargs": {
+            "BLOCK_K": 256
+          },
+          "num_warps": 4,
+          "num_stages": 1
+        },
+        "_estep_kernel": {
+          "kwargs": {
+            "BLOCK_K": 256,
+            "BLOCK_M": 4
+          },
+          "num_warps": 4,
+          "num_stages": 1
+        },
+        "_estep_scores_split_v2": {
+          "kwargs": {
+            "BLOCK_N": 8,
+            "BLOCK_M": 8,
+            "BLOCK_K": 128
+          },
+          "num_warps": 8,
+          "num_stages": 1
+        },
+        "_project_kernel": {
+          "kwargs": {
+            "BLOCK_K": 128
+          },
+          "num_warps": 4,
+          "num_stages": 1
+        },
+        "_project_kernel_v2": {
+          "kwargs": {
+            "BLOCK_K": 128
+          },
+          "num_warps": 4,
+          "num_stages": 1
+        }
+      }
+    },
+    "D_128": {
+      "D": 128,
+      "H": 65,
+      "r_cutoff": 63,
+      "N_particles": 1024,
+      "M_poses": 64,
+      "snr": 0.2,
+      "wiener_tau": 5.0,
+      "num_omega_freqs": 6290,
+      "num_c_nonredundant_freqs": 6227,
+      "chiral_asymmetry_l2": 1.383,
+      "implementations": {
+        "pytorch_ref": {
+          "project_only": {
+            "compile_autotune_ms": 3.669,
+            "avg_ms": 3.5329,
+            "median_ms": 3.4801,
+            "min_ms": 3.4422,
+            "p95_ms": 3.8042,
+            "peak_vram_mib": 125.24,
+            "working_vram_delta_mib": 22.14,
+            "slices_per_sec": 18115.43
+          },
+          "estep": {
+            "compile_autotune_ms": 14.547,
+            "avg_ms": 14.5663,
+            "median_ms": 14.5006,
+            "min_ms": 14.4729,
+            "p95_ms": 14.8264,
+            "peak_vram_mib": 281.0,
+            "working_vram_delta_mib": 181.47,
+            "pose_particles_per_sec": 4499152.15,
+            "slices_per_sec_equiv": 4499152.15,
+            "cold_tensor_io_gbps": 5.28,
+            "cold_tensor_io_pct_dram_peak": 0.35,
+            "effective_trilinear_io_gbps": 6.47,
+            "effective_trilinear_io_pct_dram_peak": 0.42,
+            "unfused_logical_bandwidth_gbps": 228.18,
+            "unfused_logical_pct_cache_peak": 5.65
+          },
+          "mstep": {
+            "compile_autotune_ms": 17.658,
+            "avg_ms": 17.841,
+            "median_ms": 17.8589,
+            "min_ms": 17.7105,
+            "p95_ms": 17.9491,
+            "peak_vram_mib": 262.75,
+            "working_vram_delta_mib": 139.05,
+            "slices_per_sec": 57395.89,
+            "cold_tensor_io_gbps": 4.54,
+            "cold_tensor_io_pct_dram_peak": 0.3,
+            "effective_scatter_traffic_gbps": 38.85,
+            "effective_scatter_pct_dram_peak": 2.54,
+            "effective_scatter_pct_cache_peak": 0.96
+          },
+          "em_combined_avg_ms": 32.4073,
+          "pose_accuracy": {
+            "exact_match_rate": 1.0,
+            "geodesic_mean_deg": 0.0,
+            "geodesic_max_deg": 2e-06,
+            "geodesic_f32_trace_mean_deg": 0.007837
+          },
+          "fsc_vs_gt": {
+            "r_max": 63,
+            "fsc_mean": 0.7302,
+            "fsc_q25": 0.941,
+            "fsc_q50": 0.8105,
+            "fsc_q75": 0.5624,
+            "fsc_nyquist_minus_1": 0.1527,
+            "fsc_min": 0.1527,
+            "fsc_05_shell_k": 50.36,
+            "fsc_05_nyquist_frac": 0.7868,
+            "fsc_05_resolution_A": 2.542,
+            "fsc_0143_shell_k": 63.0,
+            "fsc_0143_nyquist_frac": 0.9844,
+            "fsc_0143_resolution_A": 2.032
+          },
+          "fsc_vs_mirror_chiral_control": {
+            "fsc_mean": 0.0576,
+            "fsc_q50": -0.0011
+          },
+          "vs_pytorch_ref": {}
+        },
+        "triton_v1": {
+          "project_only": {
+            "compile_autotune_ms": 1779.255,
+            "avg_ms": 0.0487,
+            "median_ms": 0.0426,
+            "min_ms": 0.0394,
+            "p95_ms": 0.0909,
+            "peak_vram_mib": 127.46,
+            "working_vram_delta_mib": 4.06,
+            "slices_per_sec": 1314168.38
+          },
+          "estep": {
+            "compile_autotune_ms": 5668.743,
+            "avg_ms": 1.0506,
+            "median_ms": 1.0474,
+            "min_ms": 1.0404,
+            "p95_ms": 1.0795,
+            "peak_vram_mib": 130.9,
+            "working_vram_delta_mib": 11.06,
+            "pose_particles_per_sec": 62379592.61,
+            "slices_per_sec_equiv": 62379592.61,
+            "cold_tensor_io_gbps": 73.27,
+            "cold_tensor_io_pct_dram_peak": 4.79,
+            "effective_trilinear_io_gbps": 89.68,
+            "effective_trilinear_io_pct_dram_peak": 5.86,
+            "unfused_logical_bandwidth_gbps": 3163.71,
+            "unfused_logical_pct_cache_peak": 78.37
+          },
+          "mstep": {
+            "compile_autotune_ms": 3748.446,
+            "avg_ms": 1.5994,
+            "median_ms": 1.6067,
+            "min_ms": 1.5782,
+            "p95_ms": 1.6215,
+            "peak_vram_mib": 156.22,
+            "working_vram_delta_mib": 12.22,
+            "slices_per_sec": 640240.09,
+            "cold_tensor_io_gbps": 50.65,
+            "cold_tensor_io_pct_dram_peak": 3.31,
+            "effective_scatter_traffic_gbps": 433.33,
+            "effective_scatter_pct_dram_peak": 28.32,
+            "effective_scatter_pct_cache_peak": 10.73
+          },
+          "em_combined_avg_ms": 2.65,
+          "pose_accuracy": {
+            "exact_match_rate": 1.0,
+            "geodesic_mean_deg": 0.0,
+            "geodesic_max_deg": 2e-06,
+            "geodesic_f32_trace_mean_deg": 0.007837
+          },
+          "fsc_vs_gt": {
+            "r_max": 63,
+            "fsc_mean": 0.7302,
+            "fsc_q25": 0.941,
+            "fsc_q50": 0.8105,
+            "fsc_q75": 0.5624,
+            "fsc_nyquist_minus_1": 0.1527,
+            "fsc_min": 0.1527,
+            "fsc_05_shell_k": 50.36,
+            "fsc_05_nyquist_frac": 0.7868,
+            "fsc_05_resolution_A": 2.542,
+            "fsc_0143_shell_k": 63.0,
+            "fsc_0143_nyquist_frac": 0.9844,
+            "fsc_0143_resolution_A": 2.032
+          },
+          "fsc_vs_mirror_chiral_control": {
+            "fsc_mean": 0.0576,
+            "fsc_q50": -0.0011
+          },
+          "vs_pytorch_ref": {
+            "project_rel_l2": 3.992198413094338e-07,
+            "scores_rel_l2": 5.4850854758230006e-08,
+            "gnum_rel_l2": 5.6715356616184e-07,
+            "gden_rel_l2": 8.915464933833413e-07,
+            "vrec_rel_l2": 8.625489308936047e-07
+          },
+          "cuda_hip_graph_replay": {
+            "supported": true,
+            "eager_em_iter_ms": 2.5206,
+            "graph_em_iter_ms": 2.4815,
+            "speedup_x": 1.016,
+            "replay_scores_rel_l2": 0.0,
+            "replay_gnum_rel_l2": 1.1370895165457512e-07,
+            "replay_gden_rel_l2": 8.715695903637993e-08
+          }
+        },
+        "triton_v2": {
+          "project_only": {
+            "compile_autotune_ms": 1781.107,
+            "avg_ms": 0.0543,
+            "median_ms": 0.0462,
+            "min_ms": 0.0444,
+            "p95_ms": 0.1006,
+            "peak_vram_mib": 152.16,
+            "working_vram_delta_mib": 4.06,
+            "slices_per_sec": 1178637.2
+          },
+          "estep": {
+            "compile_autotune_ms": 3498.354,
+            "avg_ms": 0.6594,
+            "median_ms": 0.6532,
+            "min_ms": 0.649,
+            "p95_ms": 0.7163,
+            "peak_vram_mib": 221.53,
+            "working_vram_delta_mib": 77.0,
+            "pose_particles_per_sec": 99387321.81,
+            "slices_per_sec_equiv": 99387321.81,
+            "cold_tensor_io_gbps": 116.74,
+            "cold_tensor_io_pct_dram_peak": 7.63,
+            "effective_trilinear_io_gbps": 142.89,
+            "effective_trilinear_io_pct_dram_peak": 9.34,
+            "unfused_logical_bandwidth_gbps": 5040.64,
+            "unfused_logical_pct_cache_peak": 124.86
+          },
+          "mstep": {
+            "compile_autotune_ms": 1221.616,
+            "avg_ms": 3.2786,
+            "median_ms": 3.2834,
+            "min_ms": 3.2392,
+            "p95_ms": 3.3018,
+            "peak_vram_mib": 302.61,
+            "working_vram_delta_mib": 133.91,
+            "slices_per_sec": 312328.43,
+            "cold_tensor_io_gbps": 24.71,
+            "cold_tensor_io_pct_dram_peak": 1.61,
+            "effective_scatter_traffic_gbps": 211.39,
+            "effective_scatter_pct_dram_peak": 13.81,
+            "effective_scatter_pct_cache_peak": 5.24
+          },
+          "em_combined_avg_ms": 3.938,
+          "pose_accuracy": {
+            "exact_match_rate": 1.0,
+            "geodesic_mean_deg": 0.0,
+            "geodesic_max_deg": 2e-06,
+            "geodesic_f32_trace_mean_deg": 0.007837
+          },
+          "fsc_vs_gt": {
+            "r_max": 63,
+            "fsc_mean": 0.7302,
+            "fsc_q25": 0.941,
+            "fsc_q50": 0.8105,
+            "fsc_q75": 0.5624,
+            "fsc_nyquist_minus_1": 0.1527,
+            "fsc_min": 0.1527,
+            "fsc_05_shell_k": 50.36,
+            "fsc_05_nyquist_frac": 0.7868,
+            "fsc_05_resolution_A": 2.542,
+            "fsc_0143_shell_k": 63.0,
+            "fsc_0143_nyquist_frac": 0.9844,
+            "fsc_0143_resolution_A": 2.032
+          },
+          "fsc_vs_mirror_chiral_control": {
+            "fsc_mean": 0.0576,
+            "fsc_q50": -0.0011
+          },
+          "vs_pytorch_ref": {
+            "project_rel_l2": 3.992198413094338e-07,
+            "scores_rel_l2": 1.2351086392375577e-07,
+            "gnum_rel_l2": 5.67997537977364e-07,
+            "gden_rel_l2": 8.675321969154675e-07,
+            "vrec_rel_l2": 8.939475961736499e-07
+          },
+          "cuda_hip_graph_replay": {
+            "supported": true,
+            "eager_em_iter_ms": 3.8706,
+            "graph_em_iter_ms": 3.8298,
+            "speedup_x": 1.011,
+            "replay_scores_rel_l2": 0.0,
+            "replay_gnum_rel_l2": 1.3785086860834688e-07,
+            "replay_gden_rel_l2": 8.744184078488382e-08
+          }
+        }
+      },
+      "triton_best_configs": {
+        "_backproject_kernel": {
+          "kwargs": {
+            "BLOCK_K": 256
+          },
+          "num_warps": 8,
+          "num_stages": 1
+        },
+        "_estep_kernel": {
+          "kwargs": {
+            "BLOCK_K": 256,
+            "BLOCK_M": 4
+          },
+          "num_warps": 4,
+          "num_stages": 2
+        },
+        "_estep_scores_split_v2": {
+          "kwargs": {
+            "BLOCK_N": 8,
+            "BLOCK_M": 8,
+            "BLOCK_K": 128
+          },
+          "num_warps": 8,
+          "num_stages": 2
+        },
+        "_project_kernel": {
+          "kwargs": {
+            "BLOCK_K": 256
+          },
+          "num_warps": 8,
+          "num_stages": 1
+        },
+        "_project_kernel_v2": {
+          "kwargs": {
+            "BLOCK_K": 128
+          },
+          "num_warps": 4,
+          "num_stages": 1
+        }
+      }
+    },
+    "D_192": {
+      "D": 192,
+      "H": 97,
+      "r_cutoff": 95,
+      "N_particles": 1024,
+      "M_poses": 64,
+      "snr": 0.2,
+      "wiener_tau": 5.0,
+      "num_omega_freqs": 14268,
+      "num_c_nonredundant_freqs": 14173,
+      "chiral_asymmetry_l2": 1.3913,
+      "implementations": {
+        "pytorch_ref": {
+          "project_only": {
+            "compile_autotune_ms": 3.815,
+            "avg_ms": 3.4867,
+            "median_ms": 3.4225,
+            "min_ms": 3.402,
+            "p95_ms": 3.7429,
+            "peak_vram_mib": 303.32,
+            "working_vram_delta_mib": 51.31,
+            "slices_per_sec": 18355.47
+          },
+          "estep": {
+            "compile_autotune_ms": 36.892,
+            "avg_ms": 35.9966,
+            "median_ms": 35.9366,
+            "min_ms": 35.8969,
+            "p95_ms": 36.2256,
+            "peak_vram_mib": 655.62,
+            "working_vram_delta_mib": 412.21,
+            "pose_particles_per_sec": 1820616.39,
+            "slices_per_sec_equiv": 1820616.39,
+            "cold_tensor_io_gbps": 5.04,
+            "cold_tensor_io_pct_dram_peak": 0.33,
+            "effective_trilinear_io_gbps": 5.87,
+            "effective_trilinear_io_pct_dram_peak": 0.38,
+            "unfused_logical_bandwidth_gbps": 209.44,
+            "unfused_logical_pct_cache_peak": 5.19
+          },
+          "mstep": {
+            "compile_autotune_ms": 29.788,
+            "avg_ms": 29.7206,
+            "median_ms": 29.7327,
+            "min_ms": 29.6604,
+            "p95_ms": 29.775,
+            "peak_vram_mib": 668.43,
+            "working_vram_delta_mib": 343.38,
+            "slices_per_sec": 34454.22,
+            "cold_tensor_io_gbps": 6.58,
+            "cold_tensor_io_pct_dram_peak": 0.43,
+            "effective_scatter_traffic_gbps": 53.46,
+            "effective_scatter_pct_dram_peak": 3.49,
+            "effective_scatter_pct_cache_peak": 1.32
+          },
+          "em_combined_avg_ms": 65.7172,
+          "pose_accuracy": {
+            "exact_match_rate": 1.0,
+            "geodesic_mean_deg": 0.0,
+            "geodesic_max_deg": 2e-06,
+            "geodesic_f32_trace_mean_deg": 0.004361
+          },
+          "fsc_vs_gt": {
+            "r_max": 95,
+            "fsc_mean": 0.6698,
+            "fsc_q25": 0.8857,
+            "fsc_q50": 0.7334,
+            "fsc_q75": 0.4744,
+            "fsc_nyquist_minus_1": 0.1333,
+            "fsc_min": 0.1333,
+            "fsc_05_shell_k": 69.89,
+            "fsc_05_nyquist_frac": 0.728,
+            "fsc_05_resolution_A": 2.747,
+            "fsc_0143_shell_k": 94.81,
+            "fsc_0143_nyquist_frac": 0.9876,
+            "fsc_0143_resolution_A": 2.025
+          },
+          "fsc_vs_mirror_chiral_control": {
+            "fsc_mean": 0.0444,
+            "fsc_q50": 0.0235
+          },
+          "vs_pytorch_ref": {}
+        },
+        "triton_v1": {
+          "project_only": {
+            "compile_autotune_ms": 1802.987,
+            "avg_ms": 0.0555,
+            "median_ms": 0.053,
+            "min_ms": 0.051,
+            "p95_ms": 0.0735,
+            "peak_vram_mib": 314.18,
+            "working_vram_delta_mib": 9.09,
+            "slices_per_sec": 1153153.15
+          },
+          "estep": {
+            "compile_autotune_ms": 5975.61,
+            "avg_ms": 2.1355,
+            "median_ms": 2.133,
+            "min_ms": 2.1268,
+            "p95_ms": 2.1637,
+            "peak_vram_mib": 319.87,
+            "working_vram_delta_mib": 23.38,
+            "pose_particles_per_sec": 30688831.66,
+            "slices_per_sec_equiv": 30688831.66,
+            "cold_tensor_io_gbps": 84.98,
+            "cold_tensor_io_pct_dram_peak": 5.55,
+            "effective_trilinear_io_gbps": 98.95,
+            "effective_trilinear_io_pct_dram_peak": 6.47,
+            "unfused_logical_bandwidth_gbps": 3530.44,
+            "unfused_logical_pct_cache_peak": 87.45
+          },
+          "mstep": {
+            "compile_autotune_ms": 3916.171,
+            "avg_ms": 3.5254,
+            "median_ms": 3.4212,
+            "min_ms": 3.3917,
+            "p95_ms": 3.869,
+            "peak_vram_mib": 419.08,
+            "working_vram_delta_mib": 40.95,
+            "slices_per_sec": 290463.49,
+            "cold_tensor_io_gbps": 55.47,
+            "cold_tensor_io_pct_dram_peak": 3.62,
+            "effective_scatter_traffic_gbps": 450.66,
+            "effective_scatter_pct_dram_peak": 29.45,
+            "effective_scatter_pct_cache_peak": 11.16
+          },
+          "em_combined_avg_ms": 5.6609,
+          "pose_accuracy": {
+            "exact_match_rate": 1.0,
+            "geodesic_mean_deg": 0.0,
+            "geodesic_max_deg": 2e-06,
+            "geodesic_f32_trace_mean_deg": 0.004361
+          },
+          "fsc_vs_gt": {
+            "r_max": 95,
+            "fsc_mean": 0.6698,
+            "fsc_q25": 0.8857,
+            "fsc_q50": 0.7334,
+            "fsc_q75": 0.4744,
+            "fsc_nyquist_minus_1": 0.1333,
+            "fsc_min": 0.1333,
+            "fsc_05_shell_k": 69.89,
+            "fsc_05_nyquist_frac": 0.728,
+            "fsc_05_resolution_A": 2.747,
+            "fsc_0143_shell_k": 94.81,
+            "fsc_0143_nyquist_frac": 0.9876,
+            "fsc_0143_resolution_A": 2.025
+          },
+          "fsc_vs_mirror_chiral_control": {
+            "fsc_mean": 0.0444,
+            "fsc_q50": 0.0235
+          },
+          "vs_pytorch_ref": {
+            "project_rel_l2": 6.2243448545024e-07,
+            "scores_rel_l2": 4.909394147390616e-08,
+            "gnum_rel_l2": 7.976834897730571e-07,
+            "gden_rel_l2": 1.513810561413841e-06,
+            "vrec_rel_l2": 1.2621917525513807e-06
+          },
+          "cuda_hip_graph_replay": {
+            "supported": true,
+            "eager_em_iter_ms": 5.9796,
+            "graph_em_iter_ms": 5.5708,
+            "speedup_x": 1.073,
+            "replay_scores_rel_l2": 0.0,
+            "replay_gnum_rel_l2": 4.974758850047289e-08,
+            "replay_gden_rel_l2": 3.995709827338327e-08
+          }
+        },
+        "triton_v2": {
+          "project_only": {
+            "compile_autotune_ms": 1816.88,
+            "avg_ms": 0.0595,
+            "median_ms": 0.0535,
+            "min_ms": 0.0511,
+            "p95_ms": 0.1032,
+            "peak_vram_mib": 391.89,
+            "working_vram_delta_mib": 9.09,
+            "slices_per_sec": 1075630.25
+          },
+          "estep": {
+            "compile_autotune_ms": 3579.454,
+            "avg_ms": 1.4566,
+            "median_ms": 1.4187,
+            "min_ms": 1.414,
+            "p95_ms": 1.7371,
+            "peak_vram_mib": 547.92,
+            "working_vram_delta_mib": 173.72,
+            "pose_particles_per_sec": 44992448.17,
+            "slices_per_sec_equiv": 44992448.17,
+            "cold_tensor_io_gbps": 124.59,
+            "cold_tensor_io_pct_dram_peak": 8.14,
+            "effective_trilinear_io_gbps": 145.07,
+            "effective_trilinear_io_pct_dram_peak": 9.48,
+            "unfused_logical_bandwidth_gbps": 5175.92,
+            "unfused_logical_pct_cache_peak": 128.21
+          },
+          "mstep": {
+            "compile_autotune_ms": 1074.77,
+            "avg_ms": 5.357,
+            "median_ms": 5.3354,
+            "min_ms": 5.3159,
+            "p95_ms": 5.5307,
+            "peak_vram_mib": 770.31,
+            "working_vram_delta_mib": 314.47,
+            "slices_per_sec": 191151.76,
+            "cold_tensor_io_gbps": 36.5,
+            "cold_tensor_io_pct_dram_peak": 2.39,
+            "effective_scatter_traffic_gbps": 296.57,
+            "effective_scatter_pct_dram_peak": 19.38,
+            "effective_scatter_pct_cache_peak": 7.35
+          },
+          "em_combined_avg_ms": 6.8136,
+          "pose_accuracy": {
+            "exact_match_rate": 1.0,
+            "geodesic_mean_deg": 0.0,
+            "geodesic_max_deg": 2e-06,
+            "geodesic_f32_trace_mean_deg": 0.004361
+          },
+          "fsc_vs_gt": {
+            "r_max": 95,
+            "fsc_mean": 0.6698,
+            "fsc_q25": 0.8857,
+            "fsc_q50": 0.7334,
+            "fsc_q75": 0.4744,
+            "fsc_nyquist_minus_1": 0.1333,
+            "fsc_min": 0.1333,
+            "fsc_05_shell_k": 69.89,
+            "fsc_05_nyquist_frac": 0.728,
+            "fsc_05_resolution_A": 2.747,
+            "fsc_0143_shell_k": 94.81,
+            "fsc_0143_nyquist_frac": 0.9876,
+            "fsc_0143_resolution_A": 2.025
+          },
+          "fsc_vs_mirror_chiral_control": {
+            "fsc_mean": 0.0444,
+            "fsc_q50": 0.0235
+          },
+          "vs_pytorch_ref": {
+            "project_rel_l2": 6.2243448545024e-07,
+            "scores_rel_l2": 1.645411838553935e-07,
+            "gnum_rel_l2": 7.87723629205345e-07,
+            "gden_rel_l2": 1.4055412161106601e-06,
+            "vrec_rel_l2": 1.2444979122481105e-06
+          },
+          "cuda_hip_graph_replay": {
+            "supported": true,
+            "eager_em_iter_ms": 6.6665,
+            "graph_em_iter_ms": 6.7351,
+            "speedup_x": 0.99,
+            "replay_scores_rel_l2": 0.0,
+            "replay_gnum_rel_l2": 8.638327130820738e-08,
+            "replay_gden_rel_l2": 6.738571778745608e-08
+          }
+        }
+      },
+      "triton_best_configs": {
+        "_backproject_kernel": {
+          "kwargs": {
+            "BLOCK_K": 256
+          },
+          "num_warps": 4,
+          "num_stages": 2
+        },
+        "_estep_kernel": {
+          "kwargs": {
+            "BLOCK_K": 256,
+            "BLOCK_M": 4
+          },
+          "num_warps": 4,
+          "num_stages": 2
+        },
+        "_estep_scores_split_v2": {
+          "kwargs": {
+            "BLOCK_N": 8,
+            "BLOCK_M": 8,
+            "BLOCK_K": 128
+          },
+          "num_warps": 8,
+          "num_stages": 1
+        },
+        "_project_kernel": {
+          "kwargs": {
+            "BLOCK_K": 256
+          },
+          "num_warps": 8,
+          "num_stages": 1
+        },
+        "_project_kernel_v2": {
+          "kwargs": {
+            "BLOCK_K": 256
+          },
+          "num_warps": 8,
+          "num_stages": 1
+        }
+      }
+    },
+    "D_256": {
+      "D": 256,
+      "H": 129,
+      "r_cutoff": 127,
+      "N_particles": 1024,
+      "M_poses": 64,
+      "snr": 0.2,
+      "wiener_tau": 5.0,
+      "num_omega_freqs": 25436,
+      "num_c_nonredundant_freqs": 25309,
+      "chiral_asymmetry_l2": 1.3966,
+      "implementations": {
+        "pytorch_ref": {
+          "project_only": {
+            "compile_autotune_ms": 4.072,
+            "avg_ms": 3.8764,
+            "median_ms": 3.869,
+            "min_ms": 3.8596,
+            "p95_ms": 3.9192,
+            "peak_vram_mib": 596.68,
+            "working_vram_delta_mib": 90.37,
+            "slices_per_sec": 16510.16
+          },
+          "estep": {
+            "compile_autotune_ms": 76.271,
+            "avg_ms": 76.276,
+            "median_ms": 76.2737,
+            "min_ms": 76.2465,
+            "p95_ms": 76.3198,
+            "peak_vram_mib": 1224.64,
+            "working_vram_delta_mib": 733.96,
+            "pose_particles_per_sec": 859195.55,
+            "slices_per_sec_equiv": 859195.55,
+            "cold_tensor_io_gbps": 4.44,
+            "cold_tensor_io_pct_dram_peak": 0.29,
+            "effective_trilinear_io_gbps": 4.92,
+            "effective_trilinear_io_pct_dram_peak": 0.32,
+            "unfused_logical_bandwidth_gbps": 176.21,
+            "unfused_logical_pct_cache_peak": 4.36
+          },
+          "mstep": {
+            "compile_autotune_ms": 48.077,
+            "avg_ms": 47.9116,
+            "median_ms": 47.9883,
+            "min_ms": 47.6537,
+            "p95_ms": 48.0578,
+            "peak_vram_mib": 1350.26,
+            "working_vram_delta_mib": 666.28,
+            "slices_per_sec": 21372.69,
+            "cold_tensor_io_gbps": 7.77,
+            "cold_tensor_io_pct_dram_peak": 0.51,
+            "effective_scatter_traffic_gbps": 59.69,
+            "effective_scatter_pct_dram_peak": 3.9,
+            "effective_scatter_pct_cache_peak": 1.48
+          },
+          "em_combined_avg_ms": 124.1876,
+          "pose_accuracy": {
+            "exact_match_rate": 1.0,
+            "geodesic_mean_deg": 2e-06,
+            "geodesic_max_deg": 3e-06,
+            "geodesic_f32_trace_mean_deg": 0.006022
+          },
+          "fsc_vs_gt": {
+            "r_max": 127,
+            "fsc_mean": 0.6257,
+            "fsc_q25": 0.8403,
+            "fsc_q50": 0.6632,
+            "fsc_q75": 0.4128,
+            "fsc_nyquist_minus_1": 0.1114,
+            "fsc_min": 0.1114,
+            "fsc_05_shell_k": 87.01,
+            "fsc_05_nyquist_frac": 0.6797,
+            "fsc_05_resolution_A": 2.942,
+            "fsc_0143_shell_k": 126.28,
+            "fsc_0143_nyquist_frac": 0.9866,
+            "fsc_0143_resolution_A": 2.027
+          },
+          "fsc_vs_mirror_chiral_control": {
+            "fsc_mean": 0.0355,
+            "fsc_q50": 0.0077
+          },
+          "vs_pytorch_ref": {}
+        },
+        "triton_v1": {
+          "project_only": {
+            "compile_autotune_ms": 1918.182,
+            "avg_ms": 0.0736,
+            "median_ms": 0.0682,
+            "min_ms": 0.0645,
+            "p95_ms": 0.1198,
+            "peak_vram_mib": 622.09,
+            "working_vram_delta_mib": 16.12,
+            "slices_per_sec": 869565.22
+          },
+          "estep": {
+            "compile_autotune_ms": 6553.055,
+            "avg_ms": 3.6763,
+            "median_ms": 3.6669,
+            "min_ms": 3.6492,
+            "p95_ms": 3.7581,
+            "peak_vram_mib": 631.49,
+            "working_vram_delta_mib": 41.16,
+            "pose_particles_per_sec": 17826619.16,
+            "slices_per_sec_equiv": 17826619.16,
+            "cold_tensor_io_gbps": 92.07,
+            "cold_tensor_io_pct_dram_peak": 6.02,
+            "effective_trilinear_io_gbps": 102.01,
+            "effective_trilinear_io_pct_dram_peak": 6.67,
+            "unfused_logical_bandwidth_gbps": 3655.91,
+            "unfused_logical_pct_cache_peak": 90.56
+          },
+          "mstep": {
+            "compile_autotune_ms": 4081.866,
+            "avg_ms": 7.0369,
+            "median_ms": 7.29,
+            "min_ms": 6.1714,
+            "p95_ms": 7.3276,
+            "peak_vram_mib": 880.41,
+            "working_vram_delta_mib": 96.78,
+            "slices_per_sec": 145518.62,
+            "cold_tensor_io_gbps": 52.87,
+            "cold_tensor_io_pct_dram_peak": 3.45,
+            "effective_scatter_traffic_gbps": 406.42,
+            "effective_scatter_pct_dram_peak": 26.56,
+            "effective_scatter_pct_cache_peak": 10.07
+          },
+          "em_combined_avg_ms": 10.7132,
+          "pose_accuracy": {
+            "exact_match_rate": 1.0,
+            "geodesic_mean_deg": 2e-06,
+            "geodesic_max_deg": 3e-06,
+            "geodesic_f32_trace_mean_deg": 0.006022
+          },
+          "fsc_vs_gt": {
+            "r_max": 127,
+            "fsc_mean": 0.6257,
+            "fsc_q25": 0.8403,
+            "fsc_q50": 0.6632,
+            "fsc_q75": 0.4128,
+            "fsc_nyquist_minus_1": 0.1114,
+            "fsc_min": 0.1114,
+            "fsc_05_shell_k": 87.01,
+            "fsc_05_nyquist_frac": 0.6797,
+            "fsc_05_resolution_A": 2.942,
+            "fsc_0143_shell_k": 126.28,
+            "fsc_0143_nyquist_frac": 0.9866,
+            "fsc_0143_resolution_A": 2.027
+          },
+          "fsc_vs_mirror_chiral_control": {
+            "fsc_mean": 0.0355,
+            "fsc_q50": 0.0077
+          },
+          "vs_pytorch_ref": {
+            "project_rel_l2": 8.435200395247808e-07,
+            "scores_rel_l2": 5.983989903289473e-08,
+            "gnum_rel_l2": 1.1435627264506997e-06,
+            "gden_rel_l2": 2.148698597207926e-06,
+            "vrec_rel_l2": 1.6702913603363124e-06
+          },
+          "cuda_hip_graph_replay": {
+            "supported": true,
+            "eager_em_iter_ms": 9.9863,
+            "graph_em_iter_ms": 9.8529,
+            "speedup_x": 1.014,
+            "replay_scores_rel_l2": 0.0,
+            "replay_gnum_rel_l2": 7.478405741442805e-08,
+            "replay_gden_rel_l2": 6.28867774150206e-08
+          }
+        },
+        "triton_v2": {
+          "project_only": {
+            "compile_autotune_ms": 1860.976,
+            "avg_ms": 0.0715,
+            "median_ms": 0.069,
+            "min_ms": 0.0651,
+            "p95_ms": 0.0937,
+            "peak_vram_mib": 800.0,
+            "working_vram_delta_mib": 16.12,
+            "slices_per_sec": 895104.9
+          },
+          "estep": {
+            "compile_autotune_ms": 3740.54,
+            "avg_ms": 2.5801,
+            "median_ms": 2.5408,
+            "min_ms": 2.5365,
+            "p95_ms": 2.9332,
+            "peak_vram_mib": 1078.91,
+            "working_vram_delta_mib": 310.66,
+            "pose_particles_per_sec": 25400565.87,
+            "slices_per_sec_equiv": 25400565.87,
+            "cold_tensor_io_gbps": 131.18,
+            "cold_tensor_io_pct_dram_peak": 8.57,
+            "effective_trilinear_io_gbps": 145.35,
+            "effective_trilinear_io_pct_dram_peak": 9.5,
+            "unfused_logical_bandwidth_gbps": 5209.19,
+            "unfused_logical_pct_cache_peak": 129.04
+          },
+          "mstep": {
+            "compile_autotune_ms": 1176.864,
+            "avg_ms": 9.7581,
+            "median_ms": 9.7312,
+            "min_ms": 9.6765,
+            "p95_ms": 10.1536,
+            "peak_vram_mib": 1543.39,
+            "working_vram_delta_mib": 581.85,
+            "slices_per_sec": 104938.46,
+            "cold_tensor_io_gbps": 38.13,
+            "cold_tensor_io_pct_dram_peak": 2.49,
+            "effective_scatter_traffic_gbps": 293.09,
+            "effective_scatter_pct_dram_peak": 19.15,
+            "effective_scatter_pct_cache_peak": 7.26
+          },
+          "em_combined_avg_ms": 12.3382,
+          "pose_accuracy": {
+            "exact_match_rate": 1.0,
+            "geodesic_mean_deg": 2e-06,
+            "geodesic_max_deg": 3e-06,
+            "geodesic_f32_trace_mean_deg": 0.006022
+          },
+          "fsc_vs_gt": {
+            "r_max": 127,
+            "fsc_mean": 0.6257,
+            "fsc_q25": 0.8403,
+            "fsc_q50": 0.6632,
+            "fsc_q75": 0.4128,
+            "fsc_nyquist_minus_1": 0.1114,
+            "fsc_min": 0.1114,
+            "fsc_05_shell_k": 87.01,
+            "fsc_05_nyquist_frac": 0.6797,
+            "fsc_05_resolution_A": 2.942,
+            "fsc_0143_shell_k": 126.28,
+            "fsc_0143_nyquist_frac": 0.9866,
+            "fsc_0143_resolution_A": 2.027
+          },
+          "fsc_vs_mirror_chiral_control": {
+            "fsc_mean": 0.0355,
+            "fsc_q50": 0.0077
+          },
+          "vs_pytorch_ref": {
+            "project_rel_l2": 8.435200395247808e-07,
+            "scores_rel_l2": 2.300821048527542e-07,
+            "gnum_rel_l2": 1.102459152902048e-06,
+            "gden_rel_l2": 1.9779434765574683e-06,
+            "vrec_rel_l2": 1.579717217188654e-06
+          },
+          "cuda_hip_graph_replay": {
+            "supported": true,
+            "eager_em_iter_ms": 12.2056,
+            "graph_em_iter_ms": 12.409,
+            "speedup_x": 0.984,
+            "replay_scores_rel_l2": 0.0,
+            "replay_gnum_rel_l2": 7.33453345667293e-08,
+            "replay_gden_rel_l2": 5.879558679093057e-08
+          }
+        }
+      },
+      "triton_best_configs": {
+        "_backproject_kernel": {
+          "kwargs": {
+            "BLOCK_K": 256
+          },
+          "num_warps": 8,
+          "num_stages": 2
+        },
+        "_estep_kernel": {
+          "kwargs": {
+            "BLOCK_K": 256,
+            "BLOCK_M": 4
+          },
+          "num_warps": 4,
+          "num_stages": 1
+        },
+        "_estep_scores_split_v2": {
+          "kwargs": {
+            "BLOCK_N": 8,
+            "BLOCK_M": 8,
+            "BLOCK_K": 128
+          },
+          "num_warps": 8,
+          "num_stages": 2
+        },
+        "_project_kernel": {
+          "kwargs": {
+            "BLOCK_K": 256
+          },
+          "num_warps": 8,
+          "num_stages": 1
+        },
+        "_project_kernel_v2": {
+          "kwargs": {
+            "BLOCK_K": 128
+          },
+          "num_warps": 4,
+          "num_stages": 1
+        }
+      }
+    },
+    "D_320": {
+      "D": 320,
+      "H": 161,
+      "r_cutoff": 159,
+      "N_particles": 1024,
+      "M_poses": 64,
+      "snr": 0.2,
+      "wiener_tau": 5.0,
+      "num_omega_freqs": 39850,
+      "num_c_nonredundant_freqs": 39691,
+      "chiral_asymmetry_l2": 1.4007,
+      "implementations": {
+        "pytorch_ref": {
+          "project_only": {
+            "compile_autotune_ms": 4.93,
+            "avg_ms": 4.7209,
+            "median_ms": 4.706,
+            "min_ms": 4.6791,
+            "p95_ms": 4.8215,
+            "peak_vram_mib": 1031.53,
+            "working_vram_delta_mib": 140.15,
+            "slices_per_sec": 13556.74
+          },
+          "estep": {
+            "compile_autotune_ms": 118.102,
+            "avg_ms": 118.1556,
+            "median_ms": 118.1137,
+            "min_ms": 118.0978,
+            "p95_ms": 118.3372,
+            "peak_vram_mib": 2014.01,
+            "working_vram_delta_mib": 1147.29,
+            "pose_particles_per_sec": 554658.43,
+            "slices_per_sec_equiv": 554658.43,
+            "cold_tensor_io_gbps": 4.69,
+            "cold_tensor_io_pct_dram_peak": 0.31,
+            "effective_trilinear_io_gbps": 4.96,
+            "effective_trilinear_io_pct_dram_peak": 0.32,
+            "unfused_logical_bandwidth_gbps": 178.21,
+            "unfused_logical_pct_cache_peak": 4.41
+          },
+          "mstep": {
+            "compile_autotune_ms": 77.699,
+            "avg_ms": 77.4646,
+            "median_ms": 77.4345,
+            "min_ms": 77.3596,
+            "p95_ms": 77.5954,
+            "peak_vram_mib": 2374.44,
+            "working_vram_delta_mib": 1130.37,
+            "slices_per_sec": 13218.94,
+            "cold_tensor_io_gbps": 8.0,
+            "cold_tensor_io_pct_dram_peak": 0.52,
+            "effective_scatter_traffic_gbps": 58.37,
+            "effective_scatter_pct_dram_peak": 3.81,
+            "effective_scatter_pct_cache_peak": 1.45
+          },
+          "em_combined_avg_ms": 195.6202,
+          "pose_accuracy": {
+            "exact_match_rate": 1.0,
+            "geodesic_mean_deg": 1e-06,
+            "geodesic_max_deg": 2e-06,
+            "geodesic_f32_trace_mean_deg": 0.005965
+          },
+          "fsc_vs_gt": {
+            "r_max": 159,
+            "fsc_mean": 0.5906,
+            "fsc_q25": 0.8014,
+            "fsc_q50": 0.6136,
+            "fsc_q75": 0.3824,
+            "fsc_nyquist_minus_1": 0.0964,
+            "fsc_min": 0.0964,
+            "fsc_05_shell_k": 102.24,
+            "fsc_05_nyquist_frac": 0.639,
+            "fsc_05_resolution_A": 3.13,
+            "fsc_0143_shell_k": 156.4,
+            "fsc_0143_nyquist_frac": 0.9775,
+            "fsc_0143_resolution_A": 2.046
+          },
+          "fsc_vs_mirror_chiral_control": {
+            "fsc_mean": 0.0316,
+            "fsc_q50": 0.0087
+          },
+          "vs_pytorch_ref": {}
+        },
+        "triton_v1": {
+          "project_only": {
+            "compile_autotune_ms": 1874.208,
+            "avg_ms": 0.0952,
+            "median_ms": 0.0921,
+            "min_ms": 0.0897,
+            "p95_ms": 0.1169,
+            "peak_vram_mib": 1079.44,
+            "working_vram_delta_mib": 25.16,
+            "slices_per_sec": 672268.91
+          },
+          "estep": {
+            "compile_autotune_ms": 6940.176,
+            "avg_ms": 5.7451,
+            "median_ms": 5.7386,
+            "min_ms": 5.7293,
+            "p95_ms": 5.8143,
+            "peak_vram_mib": 1094.07,
+            "working_vram_delta_mib": 64.44,
+            "pose_particles_per_sec": 11407286.21,
+            "slices_per_sec_equiv": 11407286.21,
+            "cold_tensor_io_gbps": 96.47,
+            "cold_tensor_io_pct_dram_peak": 6.3,
+            "effective_trilinear_io_gbps": 101.93,
+            "effective_trilinear_io_pct_dram_peak": 6.66,
+            "unfused_logical_bandwidth_gbps": 3665.1,
+            "unfused_logical_pct_cache_peak": 90.79
+          },
+          "mstep": {
+            "compile_autotune_ms": 4108.271,
+            "avg_ms": 12.5667,
+            "median_ms": 12.583,
+            "min_ms": 12.4704,
+            "p95_ms": 12.7182,
+            "peak_vram_mib": 1595.69,
+            "working_vram_delta_mib": 188.92,
+            "slices_per_sec": 81485.19,
+            "cold_tensor_io_gbps": 49.33,
+            "cold_tensor_io_pct_dram_peak": 3.22,
+            "effective_scatter_traffic_gbps": 359.81,
+            "effective_scatter_pct_dram_peak": 23.51,
+            "effective_scatter_pct_cache_peak": 8.91
+          },
+          "em_combined_avg_ms": 18.3118,
+          "pose_accuracy": {
+            "exact_match_rate": 1.0,
+            "geodesic_mean_deg": 1e-06,
+            "geodesic_max_deg": 2e-06,
+            "geodesic_f32_trace_mean_deg": 0.005965
+          },
+          "fsc_vs_gt": {
+            "r_max": 159,
+            "fsc_mean": 0.5906,
+            "fsc_q25": 0.8014,
+            "fsc_q50": 0.6136,
+            "fsc_q75": 0.3824,
+            "fsc_nyquist_minus_1": 0.0964,
+            "fsc_min": 0.0964,
+            "fsc_05_shell_k": 102.24,
+            "fsc_05_nyquist_frac": 0.639,
+            "fsc_05_resolution_A": 3.13,
+            "fsc_0143_shell_k": 156.4,
+            "fsc_0143_nyquist_frac": 0.9775,
+            "fsc_0143_resolution_A": 2.046
+          },
+          "fsc_vs_mirror_chiral_control": {
+            "fsc_mean": 0.0316,
+            "fsc_q50": 0.0087
+          },
+          "vs_pytorch_ref": {
+            "project_rel_l2": 1.0776189539104464e-06,
+            "scores_rel_l2": 6.049659457689708e-08,
+            "gnum_rel_l2": 1.5339060735742116e-06,
+            "gden_rel_l2": 2.7334875358241596e-06,
+            "vrec_rel_l2": 2.094970860066995e-06
+          },
+          "cuda_hip_graph_replay": {
+            "supported": true,
+            "eager_em_iter_ms": 17.7879,
+            "graph_em_iter_ms": 17.7132,
+            "speedup_x": 1.004,
+            "replay_scores_rel_l2": 0.0,
+            "replay_gnum_rel_l2": 4.079369670184511e-08,
+            "replay_gden_rel_l2": 3.445253576268851e-08
+          }
+        },
+        "triton_v2": {
+          "project_only": {
+            "compile_autotune_ms": 1894.139,
+            "avg_ms": 0.0907,
+            "median_ms": 0.0869,
+            "min_ms": 0.0805,
+            "p95_ms": 0.1296,
+            "peak_vram_mib": 1419.97,
+            "working_vram_delta_mib": 25.16,
+            "slices_per_sec": 705622.93
+          },
+          "estep": {
+            "compile_autotune_ms": 3788.884,
+            "avg_ms": 4.0746,
+            "median_ms": 4.0073,
+            "min_ms": 4.0058,
+            "p95_ms": 4.6758,
+            "peak_vram_mib": 1856.38,
+            "working_vram_delta_mib": 486.22,
+            "pose_particles_per_sec": 16084032.79,
+            "slices_per_sec_equiv": 16084032.79,
+            "cold_tensor_io_gbps": 136.02,
+            "cold_tensor_io_pct_dram_peak": 8.89,
+            "effective_trilinear_io_gbps": 143.71,
+            "effective_trilinear_io_pct_dram_peak": 9.39,
+            "unfused_logical_bandwidth_gbps": 5167.71,
+            "unfused_logical_pct_cache_peak": 128.01
+          },
+          "mstep": {
+            "compile_autotune_ms": 1075.51,
+            "avg_ms": 14.2027,
+            "median_ms": 14.2307,
+            "min_ms": 14.0561,
+            "p95_ms": 14.3739,
+            "peak_vram_mib": 2692.02,
+            "working_vram_delta_mib": 944.72,
+            "slices_per_sec": 72098.97,
+            "cold_tensor_io_gbps": 43.65,
+            "cold_tensor_io_pct_dram_peak": 2.85,
+            "effective_scatter_traffic_gbps": 318.37,
+            "effective_scatter_pct_dram_peak": 20.8,
+            "effective_scatter_pct_cache_peak": 7.89
+          },
+          "em_combined_avg_ms": 18.2773,
+          "pose_accuracy": {
+            "exact_match_rate": 1.0,
+            "geodesic_mean_deg": 1e-06,
+            "geodesic_max_deg": 2e-06,
+            "geodesic_f32_trace_mean_deg": 0.005965
+          },
+          "fsc_vs_gt": {
+            "r_max": 159,
+            "fsc_mean": 0.5906,
+            "fsc_q25": 0.8014,
+            "fsc_q50": 0.6136,
+            "fsc_q75": 0.3824,
+            "fsc_nyquist_minus_1": 0.0964,
+            "fsc_min": 0.0964,
+            "fsc_05_shell_k": 102.24,
+            "fsc_05_nyquist_frac": 0.639,
+            "fsc_05_resolution_A": 3.13,
+            "fsc_0143_shell_k": 156.4,
+            "fsc_0143_nyquist_frac": 0.9775,
+            "fsc_0143_resolution_A": 2.046
+          },
+          "fsc_vs_mirror_chiral_control": {
+            "fsc_mean": 0.0316,
+            "fsc_q50": 0.0087
+          },
+          "vs_pytorch_ref": {
+            "project_rel_l2": 1.0776189539104464e-06,
+            "scores_rel_l2": 3.014718816406544e-07,
+            "gnum_rel_l2": 1.4609700542398876e-06,
+            "gden_rel_l2": 2.5500165240758488e-06,
+            "vrec_rel_l2": 2.0018356677165263e-06
+          },
+          "cuda_hip_graph_replay": {
+            "supported": true,
+            "eager_em_iter_ms": 18.0535,
+            "graph_em_iter_ms": 18.4494,
+            "speedup_x": 0.979,
+            "replay_scores_rel_l2": 0.0,
+            "replay_gnum_rel_l2": 6.032960000725668e-08,
+            "replay_gden_rel_l2": 4.699416627056905e-08
+          }
+        }
+      },
+      "triton_best_configs": {
+        "_backproject_kernel": {
+          "kwargs": {
+            "BLOCK_K": 256
+          },
+          "num_warps": 4,
+          "num_stages": 2
+        },
+        "_estep_kernel": {
+          "kwargs": {
+            "BLOCK_K": 256,
+            "BLOCK_M": 4
+          },
+          "num_warps": 4,
+          "num_stages": 1
+        },
+        "_estep_scores_split_v2": {
+          "kwargs": {
+            "BLOCK_N": 8,
+            "BLOCK_M": 8,
+            "BLOCK_K": 128
+          },
+          "num_warps": 8,
+          "num_stages": 1
+        },
+        "_project_kernel": {
+          "kwargs": {
+            "BLOCK_K": 256
+          },
+          "num_warps": 8,
+          "num_stages": 2
+        },
+        "_project_kernel_v2": {
+          "kwargs": {
+            "BLOCK_K": 128
+          },
+          "num_warps": 4,
+          "num_stages": 1
+        }
+      }
+    }
+  }
+}

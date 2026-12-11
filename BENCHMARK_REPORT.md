@@ -41,6 +41,20 @@ Recent cryo-EM projection libraries such as **`warpem/torch-projectors`** (which
 | **Reference Hardware Cost** | **`$599` MSRP** (`~$699` street) | `$2,299` launch MSRP (`~$750` secondary) | **0.26× MSRP** |
 | **Software Stack** | PyTorch `2.13.0a0+rocm7.13`, Triton `3.7.0` | PyTorch `2.15.0+cu132`, Triton `3.9.0` | Zero kernel code edits |
 
+### Extended 4-Architecture Bare-Metal Matrix (`4 MiB -> 32 MiB -> 64 MiB -> 96 MiB` L2/LLC Ladder)
+
+Community one-click benchmark kits verified under the identical SHA-256 referee (`746AA49B...`) expand our Roofline matrix to **four distinct GPU generations**:
+
+| GPU Platform | Arch & SMs/CUs | On-Chip L2/LLC | Measured 8 MiB Cache BW | Measured 512 MiB DRAM BW | Sampled Avg / Peak Power | `D=192` V2 E / M (ms) | `D=192` Iter/s per `$1k` MSRP | GPU FP32 Adjoint $\varepsilon_{\text{pair}}$ |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| **NVIDIA Tesla T4** | Turing `sm_75` (40 SMs) | `4 MiB` | `234.42 GB/s` | `243.27 GB/s` | `70 W` TDP | `7.996 / 36.775` | `9.7` (`$2,299`) | `9.15e-8` |
+| **NVIDIA RTX 4060 Ti 8GB** | Ada `sm_89` (34 SMs) | `32 MiB` | `1,493.53 GB/s` | `248.92 GB/s` | `80.1 W` / `155.4 W` (`2805 MHz`) | `3.685 / 30.561` | `73.2` (`$399`) | `3.90e-8` |
+| **AMD Radeon RX 9070 XT** | RDNA 4 `gfx1201` (64 CUs) | `64 MiB` | `1,144.29 GB/s` | `546.35 GB/s` | `292.3 W` / `368.0 W` (`3311 MHz`) | **`2.267 / 9.887`** | **`137.4` (`$599`)** | `9.25e-8` |
+| **NVIDIA RTX 5090 32GB** | Blackwell `sm_120` (170 SMs) | `96 MiB` | **`4,037.02 GB/s`** | **`1,530.33 GB/s`** | `281.6 W` / `489.2 W` (`2940 MHz`) | **`1.457 / 5.357`** | `73.4` (`$1,999`) | `3.95e-8` |
+
+* **Pure Cache Isolation (`RTX 4060 Ti` vs `Tesla T4`)**: Although RTX 4060 Ti's 128-bit bus has virtually identical measured DRAM bandwidth to Tesla T4 (`248.92` vs `243.27 GB/s`, `1.02×`), its **32 MiB L2** accelerates direct 3D volume lookups (`triton_v1` E-step) by **`3.52×` ($D=128$)** and **`5.50×` ($D=192$)** while $V_{\text{ref}} \le 32\text{ MiB}$, before hitting its 128-bit DRAM ceiling at $D \ge 256$ (`64.5 MiB`). Furthermore, eliminating `[N, M, D, H]` 4D slice intermediates (`25.16 GiB -> 486 MiB`) enables an **8 GiB RTX 4060 Ti** to execute $D=320$ E-M refinement without OOM.
+* **Consumer Hardware Democratization (`RX 9070 XT` vs `RTX 5090`)**: At $D=192$, the `$599` RX 9070 XT achieves **56.1% of the absolute E+M iteration throughput** of the `$1,999` flagship RTX 5090 (`82.3` vs `146.8 iter/s`) at **30% of the MSRP**, yielding **1.87× higher throughput per `$1,000` hardware budget** (`137.4` vs `73.4 iter/s/$1k`). Full 5-box metrics for all 4 GPUs are archived in [`MULTI_GPU_MATRIX.md`](MULTI_GPU_MATRIX.md).
+
 ---
 
 ## 3. Table 1 — Main Cross-Vendor & Multi-Backend Experimental Matrix

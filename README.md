@@ -32,15 +32,19 @@ While existing cryo-EM Fourier projection libraries such as [`warpem/torch-proje
 
 ---
 
-## Cross-Vendor Benchmark Highlights ($N = 1,024$ Particles, $M = 64$ Poses)
+## Cross-Vendor 4-Architecture Benchmark Highlights ($N = 1,024$ Particles, $M = 64$ Poses)
 
-| Box $D$ (`3D Vol`) | Tesla T4: `torch-projectors` C++ (E / M) | Tesla T4: `TritonCryoEM V2` (E / M) | RX 9070 XT: `TritonCryoEM V2` (E / M) | Same-T4 E-Step Speedup | RX 9070 XT vs T4 `V2` (E+M) | RX 9070 XT vs T4 C++ (E+M) |
-|---:|---:|---:|---:|---:|---:|---:|
-| **64** (`1.03 MiB`) | `34.13 / 4.16 ms` | `0.89 / 8.01 ms` | **`0.38 / 1.48 ms`** | **38.2×** | **4.80×** | **20.6×** |
-| **128** (`8.12 MiB`) | `122.78 / 24.75 ms` | `3.06 / 22.09 ms` | **`1.21 / 4.36 ms`** | **40.1×** | **4.52×** | **26.5×** |
-| **192** (`27.28 MiB`) | `292.17 / 89.47 ms` | `8.00 / 36.78 ms` | **`2.27 / 9.89 ms`** | **36.5×** | **3.68×** | **31.4×** |
-| **256** (`64.50 MiB`) | `576.20 / 154.68 ms` | `15.35 / 63.12 ms` | **`4.10 / 16.22 ms`** | **37.5×** | **3.86×** | **36.0×** |
-| **320** (`125.78 MiB`) | `897.49 / 327.78 ms` | `25.81 / 99.48 ms` | **`6.78 / 28.41 ms`** | **34.8×** | **3.56×** | **34.8×** |
+Evaluated with **zero kernel source modifications** across four distinct GPU microarchitectures and four on-chip last-level cache tiers (`4 MiB` $\to$ `32 MiB` $\to$ `64 MiB` $\to$ `96 MiB`) under the identical SHA-256 locked referee (`cryo_bench_harness.py`):
+
+| Box $D$ (`3D Vol`) | Tesla T4 (`sm_75`, `4MB` L2) `torch-projectors` C++ | Tesla T4 (`sm_75`, `4MB` L2) `Triton V2` | RTX 4060 Ti (`sm_89`, `32MB` L2) `Triton V2` | RX 9070 XT (`gfx1201`, `64MB` IC) `Triton V2` | RTX 5090 (`sm_120`, `96MB` L2) `Triton V2` |
+|---:|---:|---:|---:|---:|---:|
+| **64** (`1.03 MiB`) | `34.13 / 4.16 ms` | `0.89 / 8.01 ms` | `0.44 / 3.98 ms` | **`0.38 / 1.48 ms`** | **`0.23 / 2.01 ms`** |
+| **128** (`8.12 MiB`) | `122.78 / 24.75 ms` | `3.06 / 22.09 ms` | `1.62 / 13.21 ms` | **`1.21 / 4.36 ms`** | **`0.66 / 3.28 ms`** |
+| **192** (`27.28 MiB`) | `292.17 / 89.47 ms` | `8.00 / 36.78 ms` | `3.69 / 30.56 ms` | **`2.27 / 9.89 ms`** | **`1.46 / 5.36 ms`** |
+| **256** (`64.50 MiB`) | `576.20 / 154.68 ms` | `15.35 / 63.12 ms` | `6.28 / 47.61 ms` | **`4.10 / 16.22 ms`** | **`2.58 / 9.76 ms`** |
+| **320** (`125.78 MiB`) | `897.49 / 327.78 ms` | `25.81 / 99.48 ms` | `9.87 / 69.91 ms` | **`6.78 / 28.41 ms`** | **`4.08 / 14.20 ms`** |
+
+*(Entries report `E-step / M-step` latency in ms. At $D=192$, a `$599` MSRP consumer **AMD Radeon RX 9070 XT** delivers `82.3` full E+M iterations/sec — **31.4× faster** than CUDA C++ on Tesla T4 and **1.87× higher throughput per `$1,000` MSRP** than a `$1,999` flagship **RTX 5090** (`137.4` vs `73.4 iter/s/$1k`). See [`MULTI_GPU_MATRIX.md`](MULTI_GPU_MATRIX.md) for all 71 benchmark rows.)*
 
 ![Figure 2 — Cross-Vendor Bridge & Roofline](figures/fig2_cross_vendor_bridge_and_roofline.png)
 

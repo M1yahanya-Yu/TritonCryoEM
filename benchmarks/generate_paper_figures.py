@@ -1,20 +1,15 @@
-"""Generate publication-grade Figures 1-3 (300 DPI PNG + vector PDF) for TritonCryoEM v0.1.0.
+"""Generate publication-grade 4-GPU Figures 1-3 (300 DPI PNG + vector PDF) for TritonCryoEM v0.1.0.
 
-Follows the unified `dopely_retro_blues` article style profile:
-  - ramp_0:   #004B87 (Deep Retro Blue — RX 9070 XT Triton V2 / Half-Map A)
-  - ramp_1:   #2E6A9B (Primary Retro Blue — Full 80S Ribosome / E+M Combined)
-  - ramp_2:   #5D88B0 (Mid Slate Blue — Triton V1 / Secondary series)
-  - ramp_3:   #8CA7C4 (Light Slate Blue — PyTorch ref / Unmasked curve)
-  - accent_1: #C78A49 (Warm Amber/Ochre — Tesla T4 Triton V2 / Half-Map B)
-  - accent_2: #98629C (Muted Plum — warpem/torch-projectors CUDA C++ / Cubic)
-  - context:  #DFE6ED (Soft Neutral Grid/Fill)
-  - text:     #222222, background: #FFFFFF, font: Arial
+Covers 4 distinct GPU microarchitectures & 4 on-chip cache tiers:
+  1. NVIDIA Tesla T4       (Turing sm_75,    4 MiB L2,  243.3 GB/s DRAM,  70 W)
+  2. NVIDIA RTX 4060 Ti    (Ada sm_89,      32 MiB L2,  248.9 GB/s DRAM,  80 W avg / 160 W TDP)
+  3. AMD Radeon RX 9070 XT (RDNA 4 gfx1201, 64 MiB IC,  546.4 GB/s DRAM, 292 W avg / 304 W TDP)
+  4. NVIDIA RTX 5090       (Blackwell sm_120, 96 MiB L2, 1530.3 GB/s DRAM, 282 W avg / 575 W TDP)
 """
 
 from __future__ import annotations
 
 import json
-import math
 import pathlib
 import numpy as np
 import matplotlib
@@ -29,14 +24,15 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 FIG_DIR = ROOT / "figures"
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
-# Unified Dopely Retro Blues tokens
-C_RAMP0 = "#004B87"
-C_RAMP1 = "#2E6A9B"
-C_RAMP2 = "#5D88B0"
-C_RAMP3 = "#8CA7C4"
-C_RAMP4 = "#BAC6D8"
-C_ACC1 = "#C78A49"
-C_ACC2 = "#98629C"
+# Unified Dopely Retro Blues + coordinated Dopely accent tokens
+C_RAMP0 = "#004B87"   # RX 9070 XT (Primary consumer RDNA 4) / Half-Map A
+C_RAMP1 = "#2E6A9B"   # Full 80S Ribosome
+C_RAMP2 = "#5D88B0"   # RTX 4060 Ti (Ada 32 MiB L2)
+C_RAMP3 = "#8CA7C4"   # Triton V1 / Light slate
+C_RAMP4 = "#BAC6D8"   # Unfused 4D bar
+C_ACC1 = "#C78A49"    # Tesla T4 Triton V2 / Half-Map B
+C_ACC2 = "#98629C"    # Tesla T4 torch-projectors C++ / Cubic
+C_TEAL = "#2A7B76"    # RTX 5090 (Blackwell 96 MiB L2 flagship)
 C_CTX = "#DFE6ED"
 C_TEXT = "#222222"
 C_SUB = "#555555"
@@ -53,9 +49,9 @@ plt.rcParams.update({
     "axes.titlesize": 10.5,
     "axes.titleweight": "bold",
     "axes.labelsize": 9.5,
-    "xtick.labelsize": 8.5,
+    "xtick.labelsize": 8.3,
     "ytick.labelsize": 8.5,
-    "legend.fontsize": 8.2,
+    "legend.fontsize": 7.8,
     "figure.facecolor": "#FFFFFF",
     "axes.facecolor": "#FFFFFF",
     "savefig.facecolor": "#FFFFFF",
@@ -63,7 +59,6 @@ plt.rcParams.update({
 
 
 def crop_whitespace_uniform(imgs: list[Image.Image], pad_px: int = 18) -> list[Image.Image]:
-    """Crop a group of rendered images using their UNION bounding box to preserve exact shared physical scale!"""
     xmin, ymin, xmax, ymax = 10**9, 10**9, 0, 0
     for im in imgs:
         arr = np.asarray(im.convert("RGB"))
@@ -92,14 +87,11 @@ def style_ax(ax: plt.Axes, grid_axis: str = "y") -> None:
     ax.set_axisbelow(True)
 
 
-def build_figure_1(gfx: dict, t4: dict, emp: dict) -> None:
+def build_figure_1(emp: dict) -> None:
     fig = plt.figure(figsize=(15.5, 7.6), dpi=300)
     gs = GridSpec(2, 3, figure=fig, width_ratios=[1.12, 1.18, 1.15], height_ratios=[1.18, 0.92],
                   wspace=0.25, hspace=0.30, left=0.03, right=0.98, top=0.93, bottom=0.08)
 
-    # -------------------------------------------------------------------------
-    # Panel a (Left full column): Referee-Locked Dual-Agent & Triton Architecture
-    # -------------------------------------------------------------------------
     ax_a = fig.add_subplot(gs[:, 0])
     ax_a.set_xlim(0, 100)
     ax_a.set_ylim(0, 100)
@@ -114,7 +106,7 @@ def build_figure_1(gfx: dict, t4: dict, emp: dict) -> None:
         ax_a.text(x + w / 2, y + h - 2.3, title, fontsize=8.8, fontweight="bold",
                   ha="center", va="top", color=title_color)
         for idx, ln in enumerate(lines):
-            ax_a.text(x + w / 2, y + h - 6.0 - idx * 3.3, ln, fontsize=7.6,
+            ax_a.text(x + w / 2, y + h - 6.0 - idx * 3.3, ln, fontsize=7.5,
                       ha="center", va="top", color=C_TEXT)
 
     draw_box(2, 78, 45.5, 15.5, "Mathematical Architect (Astra)",
@@ -124,7 +116,6 @@ def build_figure_1(gfx: dict, t4: dict, emp: dict) -> None:
              ["<P V, Y>_R = <V, P* Y>_R (<1e-5)", "24-pose chiral SO(3) oracle", "Immutable cryo_bench_harness.py"],
              "#FDF8F2", C_ACC1, "#8A561E")
 
-    # Bidirectional verification arrow
     ax_a.annotate("", xy=(52.5, 85.8), xytext=(47.5, 85.8),
                   arrowprops=dict(arrowstyle="<->", color=C_RAMP0, lw=1.4))
 
@@ -141,14 +132,13 @@ def build_figure_1(gfx: dict, t4: dict, emp: dict) -> None:
     ax_a.annotate("", xy=(50, 73.0), xytext=(75, 78.0),
                   arrowprops=dict(arrowstyle="->", color=C_ACC1, lw=1.3))
 
-    # Dual backend boxes
     draw_box(2, 24.5, 45.5, 20.5, "AMD ROCm / HIP (IS_HIP=True)",
              ["Radeon RX 9070 XT (gfx1201)", "64 CUs, Native Wave32", "waves_per_eu in {1, 2, 4}",
               "64 MiB Infinity Cache: 1144 GB/s", "0 VGPR spills | 292 W avg load"],
              "#EBF2F7", C_RAMP0, C_RAMP0)
     draw_box(52.5, 24.5, 45.5, 20.5, "NVIDIA CUDA (IS_HIP=False)",
-             ["Tesla T4 (sm_75) -> sm_89/120", "40 SMs, Turing Warp32", "No waves_per_eu; stages {1, 2}",
-              "4 MiB L2 Cache | 243 GB/s DRAM", "4 KiB max shared | 70 W TDP"],
+             ["T4 (sm_75) / 4060 Ti (sm_89)", "RTX 5090 (Blackwell sm_120)", "No waves_per_eu; stages {1, 2}",
+              "4 -> 32 -> 96 MiB L2 (up to 4 TB/s)", "0 kernel edits across 4 archs"],
              "#FBF4EC", C_ACC1, "#8A561E")
 
     ax_a.annotate("", xy=(25, 45.3), xytext=(42, 51.5),
@@ -156,10 +146,10 @@ def build_figure_1(gfx: dict, t4: dict, emp: dict) -> None:
     ax_a.annotate("", xy=(75, 45.3), xytext=(58, 51.5),
                   arrowprops=dict(arrowstyle="->", color=C_ACC1, lw=1.4))
 
-    draw_box(2, 3.0, 96, 16.0, "Verified Cross-Vendor & Macromolecular Equivalence",
-             ["GPU FP32 Adjointness: eps = 9.25e-8 (gfx1201) & 9.15e-8 (sm_75)",
-              "Synthetic Chiral Benchmark (SNR=0.2): 100.0% SO(3) pose recovery",
-              "Real EMPIAR-10028 80S Ribosome: FSC_0.143 = 7.23 A | Cross-FSC = 1.0"],
+    draw_box(2, 3.0, 96, 16.0, "Verified 4-Architecture & Macromolecular Equivalence",
+             ["GPU FP32 Adjointness: eps ~ 3.9e-8..9.2e-8 across RDNA4/Turing/Ada/Blackwell",
+              "Synthetic Chiral Benchmark (SNR=0.2): 100.0% exact SO(3) recovery on all 4 GPUs",
+              "Real EMPIAR-10028 80S Ribosome: FSC_0.143 = 7.23 A | Cross-FSC = 1.0000"],
              "#F5F2F6", C_ACC2, "#5E3562")
 
     ax_a.annotate("", xy=(38, 19.3), xytext=(26, 24.5),
@@ -167,9 +157,7 @@ def build_figure_1(gfx: dict, t4: dict, emp: dict) -> None:
     ax_a.annotate("", xy=(62, 19.3), xytext=(74, 24.5),
                   arrowprops=dict(arrowstyle="->", color=C_ACC2, lw=1.3))
 
-    # -------------------------------------------------------------------------
-    # Panel b (Top Middle): Full RX 9070 XT Reconstructed 80S Ribosome Surface
-    # -------------------------------------------------------------------------
+    # Panel b: Full 80S Ribosome
     ax_b = fig.add_subplot(gs[0, 1])
     im_full = Image.open(FIG_DIR / "empiar10028_80S_full_primary.png")
     im_full_c = crop_whitespace_uniform([im_full], pad_px=80)[0]
@@ -190,14 +178,11 @@ def build_figure_1(gfx: dict, t4: dict, emp: dict) -> None:
               "1,578 particles | HAS_SHIFTS=True | 2.51 A/px | C_ref filtered (2.85 sigma_solv)",
               transform=ax_b.transAxes, fontsize=7.6, color=C_SUB, ha="center", va="top")
 
-    # -------------------------------------------------------------------------
-    # Panel c (Bottom Middle): Independent Half-Map A vs Half-Map B (Shared Camera & Scale!)
-    # -------------------------------------------------------------------------
+    # Panel c: Independent Half-Maps A/B
     ax_c = fig.add_subplot(gs[1, 1])
     im_hA = Image.open(FIG_DIR / "empiar10028_80S_halfA_common_cam.png")
     im_hB = Image.open(FIG_DIR / "empiar10028_80S_halfB_common_cam.png")
     c_hA, c_hB = crop_whitespace_uniform([im_hA, im_hB], pad_px=45)
-    # Combine side-by-side on clean white canvas with identical physical pixel scale & top header band
     side = c_hA.size[0]
     gap = int(side * 0.10)
     top_pad = int(side * 0.11)
@@ -215,24 +200,18 @@ def build_figure_1(gfx: dict, t4: dict, emp: dict) -> None:
               "M-step GPU time: 18.2 ms/half-set | kx=0 Hermitian phase error: 0.000 deg",
               transform=ax_c.transAxes, fontsize=7.6, color=C_SUB, ha="center", va="top")
 
-    # -------------------------------------------------------------------------
-    # Panel d (Top Right): Gold-Standard Half-Map FSC & Cross-FSC Curves
-    # -------------------------------------------------------------------------
+    # Panel d: Gold-Standard FSC
     ax_d = fig.add_subplot(gs[0, 2])
     style_ax(ax_d, "both")
     fsc_lin = emp["consensus_gold_standard_fsc_masked"]
     fsc_cub = emp["consensus_cubic_gold_standard_fsc_masked"]
     sf = np.array(fsc_lin["spatial_freq_invA"])
-    y_lin = np.array(fsc_lin["fsc"])
-    y_cub = np.array(fsc_cub["fsc"])
-
     ax_d.plot(sf, np.ones_like(sf), color=C_RAMP2, linestyle=":", linewidth=1.6,
               label="Cross-FSC (V2 Gather vs V1 Scatter = 1.000)")
-    ax_d.plot(sf, y_lin, color=C_RAMP0, linewidth=2.1,
+    ax_d.plot(sf, np.array(fsc_lin["fsc"]), color=C_RAMP0, linewidth=2.1,
               label=f"Gold-Standard Trilinear (FSC0.143 = {fsc_lin['fsc_0143_A']:.2f} A)")
-    ax_d.plot(sf, y_cub, color=C_ACC2, linewidth=1.7, linestyle="--",
+    ax_d.plot(sf, np.array(fsc_cub["fsc"]), color=C_ACC2, linewidth=1.7, linestyle="--",
               label=f"1x Catmull-Rom Cubic (FSC0.143 = {fsc_cub['fsc_0143_A']:.2f} A)")
-
     ax_d.axhline(0.143, color=C_ACC1, linestyle="-.", linewidth=1.2)
     ax_d.axhline(0.500, color="#999999", linestyle=":", linewidth=1.0)
     f0143_sf = 1.0 / float(fsc_lin["fsc_0143_A"])
@@ -241,7 +220,6 @@ def build_figure_1(gfx: dict, t4: dict, emp: dict) -> None:
     ax_d.annotate(f"7.23 A\n(FSC = 0.143)", xy=(f0143_sf, 0.143),
                   xytext=(f0143_sf + 0.016, 0.28), fontsize=8.0, fontweight="bold",
                   color="#8A561E", arrowprops=dict(arrowstyle="->", color=C_ACC1, lw=1.0))
-
     ax_d.set_xlim(0.0, max(sf) * 1.02)
     ax_d.set_ylim(-0.04, 1.06)
     ax_d.set_xlabel("Spatial frequency (1 / A)")
@@ -249,22 +227,18 @@ def build_figure_1(gfx: dict, t4: dict, emp: dict) -> None:
     ax_d.set_title("d   Gold-Standard Half-Map & Cross-Backend FSC", loc="left", pad=6)
     ax_d.legend(loc="lower left", frameon=True, facecolor="white", framealpha=0.92, edgecolor=C_CTX)
 
-    # -------------------------------------------------------------------------
-    # Panel e (Bottom Right): Local SO(3) E-M Refinement Trajectory
-    # -------------------------------------------------------------------------
+    # Panel e: Refinement Trajectory
     ax_e = fig.add_subplot(gs[1, 2])
     style_ax(ax_e, "y")
     traj = emp["local_em_refinement_trajectory"]
     iters = [t["iteration"] for t in traj]
     med_deg = [t["pose_err_median_deg"] for t in traj]
     res_A = [t["half_map_fsc_0143_A"] for t in traj]
-    # Append final consensus reference point as dashed benchmark line
     ax_e.plot(iters, med_deg, marker="o", markersize=6, linewidth=2.1, color=C_RAMP0,
               label="Median SO(3) pose error (deg)")
     for x_i, y_i in zip(iters, med_deg):
         ax_e.annotate(f"{y_i:.2f}°", (x_i, y_i), textcoords="offset points", xytext=(0, 7),
                       ha="center", fontsize=8.0, fontweight="bold", color=C_RAMP0)
-
     ax_e.set_xticks(iters)
     ax_e.set_xticklabels(["Iter 0\n(Perturbed)", "Iter 1\n(±4.0°)", "Iter 2\n(±2.2°)", "Iter 3\n(±1.1°)"])
     ax_e.set_ylim(0.8, 4.1)
@@ -279,7 +253,7 @@ def build_figure_1(gfx: dict, t4: dict, emp: dict) -> None:
         ax_e2.annotate(f"{r_i:.2f} A", (x_i, r_i), textcoords="offset points", xytext=(0, -13),
                        ha="center", fontsize=8.0, fontweight="bold", color="#8A561E")
     ax_e2.set_ylim(7.5, 10.9)
-    ax_e2.invert_yaxis()  # Lower Angstroms = higher resolution upward!
+    ax_e2.invert_yaxis()
     ax_e2.set_ylabel("Gold-Standard FSC0.143 resolution (A, inverted)", color="#8A561E")
 
     lines1, labels1 = ax_e.get_legend_handles_labels()
@@ -293,211 +267,178 @@ def build_figure_1(gfx: dict, t4: dict, emp: dict) -> None:
     print("[Fig 1] Saved fig1_overview_and_80S_ribosome.png/.pdf")
 
 
-def build_figure_2(gfx: dict, t4: dict) -> None:
-    fig, axes = plt.subplots(1, 3, figsize=(15.2, 4.9), dpi=300)
-    fig.subplots_adjust(left=0.055, right=0.985, top=0.86, bottom=0.16, wspace=0.27)
+def build_figure_2(t4: dict, g4060: dict, gfx: dict, g5090: dict) -> None:
+    fig, axes = plt.subplots(1, 3, figsize=(15.8, 5.1), dpi=300)
+    fig.subplots_adjust(left=0.052, right=0.988, top=0.86, bottom=0.16, wspace=0.25)
 
     boxes = [128, 192, 320]
     x = np.arange(len(boxes))
-    w = 0.25
+    w = 0.16
 
-    # Panel a: E-step Pose Search Throughput (MPose-Particles / sec, log scale due to 100x+ fusion jump!)
+    # Panel a: 4-GPU + C++ Baseline E-step Pose Search Throughput (log scale)
     ax = axes[0]
     style_ax(ax, "y")
-    e_tp_t4_cpp = [t4["benchmarks"][f"D_{d}"]["implementations"]["torch_projectors"]["estep"]["pose_particles_per_sec"] / 1e6 for d in boxes]
-    e_tp_t4_v2 = [t4["benchmarks"][f"D_{d}"]["implementations"]["triton_v2"]["estep"]["pose_particles_per_sec"] / 1e6 for d in boxes]
-    e_tp_9070_v2 = [gfx["benchmarks"][f"D_{d}"]["implementations"]["triton_v2"]["estep"]["pose_particles_per_sec"] / 1e6 for d in boxes]
-
-    b1 = ax.bar(x - w, e_tp_t4_cpp, w, color=C_ACC2, label="Tesla T4: torch-projectors (CUDA C++)")
-    b2 = ax.bar(x, e_tp_t4_v2, w, color=C_ACC1, label="Tesla T4: TritonCryoEM V2 (0-edit)")
-    b3 = ax.bar(x + w, e_tp_9070_v2, w, color=C_RAMP0, label="RX 9070 XT: TritonCryoEM V2 (RDNA 4)")
+    series_e = [
+        ("T4: torch-projectors C++", C_ACC2, [t4["benchmarks"][f"D_{d}"]["implementations"]["torch_projectors"]["estep"]["pose_particles_per_sec"] / 1e6 for d in boxes]),
+        ("T4: Triton V2 (4MB L2)", C_ACC1, [t4["benchmarks"][f"D_{d}"]["implementations"]["triton_v2"]["estep"]["pose_particles_per_sec"] / 1e6 for d in boxes]),
+        ("RTX 4060 Ti: V2 (32MB L2)", C_RAMP2, [g4060["benchmarks"][f"D_{d}"]["implementations"]["triton_v2"]["estep"]["pose_particles_per_sec"] / 1e6 for d in boxes]),
+        ("RX 9070 XT: V2 (64MB IC)", C_RAMP0, [gfx["benchmarks"][f"D_{d}"]["implementations"]["triton_v2"]["estep"]["pose_particles_per_sec"] / 1e6 for d in boxes]),
+        ("RTX 5090: V2 (96MB L2)", C_TEAL, [g5090["benchmarks"][f"D_{d}"]["implementations"]["triton_v2"]["estep"]["pose_particles_per_sec"] / 1e6 for d in boxes]),
+    ]
+    offsets = [-2 * w, -w, 0.0, w, 2 * w]
+    for (lbl, col, vals), off in zip(series_e, offsets):
+        bars = ax.bar(x + off, vals, w, color=col, label=lbl)
+        for bar in bars:
+            v = bar.get_height()
+            txt = f"{v:.2f}" if v < 1.0 else f"{v:.1f}"
+            ax.text(bar.get_x() + bar.get_width() / 2, v * 1.13, txt,
+                    ha="center", va="bottom", fontsize=6.5, fontweight="bold", color=col, rotation=0)
 
     ax.set_yscale("log")
-    ax.set_ylim(0.035, 520.0)
+    ax.set_ylim(0.035, 1150.0)
     ax.set_xticks(x)
     ax.set_xticklabels([f"D = {d}" for d in boxes])
     ax.set_ylabel("E-Step Throughput (MPose-Particles / s, log)")
-    ax.set_title("a   Fused E-Step Pose Search Throughput", loc="left", pad=8)
+    ax.set_title("a   4-GPU Fused E-Step Pose Search Throughput", loc="left", pad=8)
+    ax.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.94, edgecolor=C_CTX, fontsize=7.2)
 
-    for bars, col in ((b1, C_ACC2), (b2, "#8A561E"), (b3, C_RAMP0)):
-        for bar in bars:
-            val = bar.get_height()
-            txt = f"{val:.2f}" if val < 1.0 else f"{val:.1f}"
-            ax.text(bar.get_x() + bar.get_width() / 2, val * 1.16, txt,
-                    ha="center", va="bottom", fontsize=7.5, fontweight="bold", color=col)
-
-    # Annotate 128.9x at D=192 cleanly to the left of upper-right legend
-    ax.annotate("36.5x same-T4\n128.9x on 9070 XT", xy=(1 + w, e_tp_9070_v2[1]),
-                xytext=(0.16, 125.0), fontsize=7.7, fontweight="bold", color=C_RAMP0, ha="center",
-                arrowprops=dict(arrowstyle="->", color=C_RAMP0, lw=1.0))
-    ax.legend(loc="upper right", frameon=True, facecolor="white", edgecolor=C_CTX, fontsize=7.5)
-
-    # Panel b: M-step Weighted 3D Backprojection Throughput (kSlices / sec)
+    # Panel b: 4-GPU M-Step Weighted Backprojection Throughput (kSlices / s)
     ax = axes[1]
     style_ax(ax, "y")
-    w4 = 0.19
-    m_t4_cpp = [t4["benchmarks"][f"D_{d}"]["implementations"]["torch_projectors"]["mstep"]["slices_per_sec"] / 1e3 for d in boxes]
-    m_t4_v2 = [t4["benchmarks"][f"D_{d}"]["implementations"]["triton_v2"]["mstep"]["slices_per_sec"] / 1e3 for d in boxes]
-    m_9070_v1 = [gfx["benchmarks"][f"D_{d}"]["implementations"]["triton_v1"]["mstep"]["slices_per_sec"] / 1e3 for d in boxes]
-    m_9070_v2 = [gfx["benchmarks"][f"D_{d}"]["implementations"]["triton_v2"]["mstep"]["slices_per_sec"] / 1e3 for d in boxes]
+    series_m = [
+        ("T4: torch-projectors C++", C_ACC2, [t4["benchmarks"][f"D_{d}"]["implementations"]["torch_projectors"]["mstep"]["slices_per_sec"] / 1e3 for d in boxes]),
+        ("T4: Triton V2 Gather", C_ACC1, [t4["benchmarks"][f"D_{d}"]["implementations"]["triton_v2"]["mstep"]["slices_per_sec"] / 1e3 for d in boxes]),
+        ("RTX 4060 Ti: V2 Gather", C_RAMP2, [g4060["benchmarks"][f"D_{d}"]["implementations"]["triton_v2"]["mstep"]["slices_per_sec"] / 1e3 for d in boxes]),
+        ("RX 9070 XT: V2 Gather", C_RAMP0, [gfx["benchmarks"][f"D_{d}"]["implementations"]["triton_v2"]["mstep"]["slices_per_sec"] / 1e3 for d in boxes]),
+        ("RTX 5090: V2 Gather", C_TEAL, [g5090["benchmarks"][f"D_{d}"]["implementations"]["triton_v2"]["mstep"]["slices_per_sec"] / 1e3 for d in boxes]),
+    ]
+    for (lbl, col, vals), off in zip(series_m, offsets):
+        bars = ax.bar(x + off, vals, w, color=col, label=lbl)
+        if col in (C_RAMP0, C_TEAL, C_RAMP2):
+            for bar in bars:
+                v = bar.get_height()
+                ax.text(bar.get_x() + bar.get_width() / 2, v + 4.5, f"{v:.0f}",
+                        ha="center", va="bottom", fontsize=6.8, fontweight="bold", color=col)
 
-    mb1 = ax.bar(x - 1.5 * w4, m_t4_cpp, w4, color=C_ACC2, label="T4: torch-projectors C++")
-    mb2 = ax.bar(x - 0.5 * w4, m_t4_v2, w4, color=C_ACC1, label="T4: Triton V2 Gather")
-    mb3 = ax.bar(x + 0.5 * w4, m_9070_v1, w4, color=C_RAMP3, label="9070 XT: Triton V1 Scatter")
-    mb4 = ax.bar(x + 1.5 * w4, m_9070_v2, w4, color=C_RAMP0, label="9070 XT: Triton V2 Gather")
-
-    ax.set_ylim(0, 275.0)
+    ax.set_ylim(0, 365.0)
     ax.set_xticks(x)
     ax.set_xticklabels([f"D = {d}" for d in boxes])
     ax.set_ylabel("M-Step Throughput (kSlices / s)")
-    ax.set_title("b   Lock-Free Gather vs Atomic Scatter M-Step", loc="left", pad=8)
+    ax.set_title("b   4-GPU Lock-Free CSR Brick-Gather M-Step", loc="left", pad=8)
+    ax.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.94, edgecolor=C_CTX, fontsize=7.2)
 
-    for bar in mb4:
-        val = bar.get_height()
-        ax.text(bar.get_x() + bar.get_width() / 2, val + 4.0, f"{val:.1f}",
-                ha="center", va="bottom", fontsize=7.6, fontweight="bold", color=C_RAMP0)
-    for bar in mb2:
-        val = bar.get_height()
-        ax.text(bar.get_x() + bar.get_width() / 2, val + 4.0, f"{val:.1f}",
-                ha="center", va="bottom", fontsize=7.3, color="#8A561E")
-    ax.annotate("10.3x vs V1\n5.7x vs T4 C++", xy=(0 + 1.5 * w4, m_9070_v2[0]),
-                xytext=(0.58, 215), fontsize=7.8, fontweight="bold", color=C_RAMP0,
-                arrowprops=dict(arrowstyle="->", color=C_RAMP0, lw=1.0))
-    ax.legend(loc="upper right", frameon=True, facecolor="white", edgecolor=C_CTX, fontsize=7.6)
-
-    # Panel c: Measured Memory Roofline (GB/s) & Sustainability (D=192 Energy / Cost Efficiency)
+    # Panel c: 4-GPU Measured On-Chip Cache vs DRAM Roofline & Value Democratization ($1k MSRP)
     ax = axes[2]
     style_ax(ax, "y")
-    cats = ["8 MiB Copy\n(On-Chip LLC)", "512 MiB Copy\n(GDDR6 DRAM)", "D=192 E+M\n(Iter/s per 100W)", "D=192 E+M\n(Iter/s per $1k)"]
-    xc = np.arange(len(cats))
-    # Compute D=192 full E+M iterations/sec:
-    # T4 V2: 1000 / (7.996 + 36.775) = 22.336 iter/s @ 70W, $750 street ($2299 MSRP -> use $750 street to be generous to T4, or note MSRP!)
-    # Wait: use exact MSRP ($2299 T4, $599 9070 XT) AND show scale normalized so bars fit cleanly!
-    # Even cleaner: plot Measured Memory Roofline & Effective Operator Bandwidth (GB/s) across both cards!
-    t4_em_s = 1000.0 / (7.996 + 36.775)     # 22.34 iter/s
-    rx_em_s = 1000.0 / (2.267 + 9.887)      # 82.28 iter/s
-    t4_cpp_em_s = 1000.0 / (292.174 + 89.469)  # 2.62 iter/s
+    gpu_labels = ["Tesla T4\n(4MB L2)", "RTX 4060 Ti\n(32MB L2)", "RX 9070 XT\n(64MB IC)", "RTX 5090\n(96MB L2)"]
+    xg = np.arange(len(gpu_labels))
+    cache_gbps = [234.42, 1493.53, 1144.29, 4037.02]
+    dram_gbps = [243.27, 248.92, 546.35, 1530.33]
+    wb = 0.33
 
-    # Scale iter/s metrics by 10x on secondary annotation or use GB/s Roofline bars:
-    # Let's make Panel c a crystal-clear Measured Roofline & Effective Trilinear Bandwidth chart (GB/s)!
-    cats_bw = ["8 MiB Cache\nCopy Peak", "512 MiB DRAM\nCopy Peak", "D=128 E-Step\nEff. 3D Lookup", "D=192 E-Step\nEff. 3D Lookup"]
-    t4_bw = [
-        234.42,
-        243.27,
-        t4["benchmarks"]["D_128"]["implementations"]["triton_v2"]["estep"]["effective_trilinear_io_gbps"],
-        t4["benchmarks"]["D_192"]["implementations"]["triton_v2"]["estep"]["effective_trilinear_io_gbps"],
-    ]
-    rx_bw = [
-        1144.29,
-        546.35,
-        gfx["benchmarks"]["D_128"]["implementations"]["triton_v2"]["estep"]["effective_trilinear_io_gbps"],
-        gfx["benchmarks"]["D_192"]["implementations"]["triton_v2"]["estep"]["effective_trilinear_io_gbps"],
-    ]
-    wb = 0.32
-    rb1 = ax.bar(xc - wb / 2, t4_bw, wb, color=C_ACC1, label="NVIDIA Tesla T4 (4 MiB L2, 70 W)")
-    rb2 = ax.bar(xc + wb / 2, rx_bw, wb, color=C_RAMP0, label="AMD RX 9070 XT (64 MiB IC, 292 W)")
-    ax.set_xticks(xc)
-    ax.set_xticklabels(cats_bw, fontsize=8.0)
-    ax.set_ylim(0, 1320)
-    ax.set_ylabel("Bandwidth (GB / s)")
-    ax.set_title("c   Measured Cache / DRAM Roofline & Operator BW", loc="left", pad=8)
+    b_c = ax.bar(xg - wb / 2, cache_gbps, wb, color=C_RAMP0, label="Measured 8 MiB Cache Copy (GB/s)")
+    b_d = ax.bar(xg + wb / 2, dram_gbps, wb, color=C_ACC1, label="Measured 512 MiB DRAM Copy (GB/s)")
 
-    for bar in rb1:
+    for bar in b_c:
         v = bar.get_height()
-        ax.text(bar.get_x() + bar.get_width() / 2, v + 18, f"{v:.0f}",
-                ha="center", va="bottom", fontsize=7.5, color="#8A561E", fontweight="bold")
-    for bar in rb2:
+        ax.text(bar.get_x() + bar.get_width() / 2, v + 55, f"{v:.0f}",
+                ha="center", va="bottom", fontsize=7.3, fontweight="bold", color=C_RAMP0)
+    for bar in b_d:
         v = bar.get_height()
-        ax.text(bar.get_x() + bar.get_width() / 2, v + 18, f"{v:.0f}",
-                ha="center", va="bottom", fontsize=7.5, color=C_RAMP0, fontweight="bold")
+        ax.text(bar.get_x() + bar.get_width() / 2, v + 55, f"{v:.0f}",
+                ha="center", va="bottom", fontsize=7.3, fontweight="bold", color="#8A561E")
 
-    ax.text(0.98, 0.72,
-            f"D=192 E+M Energy & Cost:\n"
-            f"• RX 9070 XT V2: {rx_em_s:.1f} iter/s\n"
-            f"  ({rx_em_s/0.599:.1f} iter/s per $1k MSRP)\n"
-            f"• Tesla T4 V2: {t4_em_s:.1f} iter/s\n"
-            f"• Tesla T4 C++: {t4_cpp_em_s:.1f} iter/s",
-            transform=ax.transAxes, ha="right", va="top", fontsize=7.5,
-            bbox=dict(boxstyle="round,pad=0.4", facecolor="#F6F9FC", edgecolor=C_CTX))
-    ax.legend(loc="upper right", frameon=True, facecolor="white", edgecolor=C_CTX, fontsize=7.6)
+    ax.set_xticks(xg)
+    ax.set_xticklabels(gpu_labels, fontsize=8.0)
+    ax.set_ylim(0, 4650)
+    ax.set_ylabel("Measured Copy Bandwidth (GB / s)")
+    ax.set_title("c   4-Tier Cache / DRAM Roofline & Cost Efficiency", loc="left", pad=8)
+
+    # Compute D=192 E+M iter/s per $1k MSRP across all 4 GPUs!
+    # MSRP: T4=$2299, 4060Ti=$399, 9070XT=$599, 5090=$1999
+    em_9070 = 1000.0 / (2.267 + 9.887)       # 82.28 iter/s -> 137.4 / $1k
+    em_4060 = 1000.0 / (3.685 + 30.561)      # 29.20 iter/s ->  73.2 / $1k
+    em_5090 = 1000.0 / (1.457 + 5.357)       # 146.76 iter/s -> 73.4 / $1k
+    em_t4 = 1000.0 / (7.996 + 36.775)        # 22.34 iter/s ->   9.7 / $1k
+    ax.text(0.03, 0.72,
+            f"D=192 V2 Value (Iter/s per 1k USD MSRP):\n"
+            f"• RX 9070 XT (USD 599): {em_9070/0.599:.1f} iter/s/1k (1.87x vs 5090!)\n"
+            f"• RTX 5090 (USD 1,999): {em_5090/1.999:.1f} iter/s/1k ({em_5090:.1f} iter/s abs)\n"
+            f"• RTX 4060 Ti (USD 399): {em_4060/0.399:.1f} iter/s/1k ({em_4060:.1f} iter/s abs)\n"
+            f"• Tesla T4 (USD 2,299):  {em_t4/2.299:.1f} iter/s/1k ({em_t4:.1f} iter/s abs)",
+            transform=ax.transAxes, ha="left", va="top", fontsize=7.1,
+            bbox=dict(boxstyle="round,pad=0.38", facecolor="#F6F9FC", edgecolor=C_CTX))
+    ax.legend(loc="upper left", frameon=True, facecolor="white", edgecolor=C_CTX, fontsize=7.3)
 
     for ext in ("png", "pdf"):
         fig.savefig(FIG_DIR / f"fig2_cross_vendor_bridge_and_roofline.{ext}", dpi=300)
     plt.close(fig)
-    print("[Fig 2] Saved fig2_cross_vendor_bridge_and_roofline.png/.pdf")
+    print("[Fig 2] Saved 4-GPU fig2_cross_vendor_bridge_and_roofline.png/.pdf")
 
 
-def build_figure_3(gfx: dict, t4: dict) -> None:
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.6, 5.0), dpi=300)
-    fig.subplots_adjust(left=0.06, right=0.98, top=0.86, bottom=0.17, wspace=0.24)
+def build_figure_3(t4: dict, g4060: dict, gfx: dict, g5090: dict) -> None:
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.2, 5.1), dpi=300)
+    fig.subplots_adjust(left=0.058, right=0.982, top=0.86, bottom=0.17, wspace=0.23)
 
     boxes = [64, 128, 192, 256, 320]
     vols_mib = [d * d * (d // 2 + 1) * 8 / (1024 ** 2) for d in boxes]
     xp = np.arange(len(boxes))
 
-    # Speedups RX 9070 XT vs Tesla T4
-    sp_v2_m = [
-        t4["benchmarks"][f"D_{d}"]["implementations"]["triton_v2"]["mstep"]["avg_ms"]
-        / gfx["benchmarks"][f"D_{d}"]["implementations"]["triton_v2"]["mstep"]["avg_ms"]
-        for d in boxes
-    ]
-    sp_v2_em = [
-        (t4["benchmarks"][f"D_{d}"]["implementations"]["triton_v2"]["estep"]["avg_ms"]
-         + t4["benchmarks"][f"D_{d}"]["implementations"]["triton_v2"]["mstep"]["avg_ms"])
-        / (gfx["benchmarks"][f"D_{d}"]["implementations"]["triton_v2"]["estep"]["avg_ms"]
-           + gfx["benchmarks"][f"D_{d}"]["implementations"]["triton_v2"]["mstep"]["avg_ms"])
-        for d in boxes
-    ]
-    sp_v2_e = [
-        t4["benchmarks"][f"D_{d}"]["implementations"]["triton_v2"]["estep"]["avg_ms"]
-        / gfx["benchmarks"][f"D_{d}"]["implementations"]["triton_v2"]["estep"]["avg_ms"]
-        for d in boxes
-    ]
-    # Direct random 3D half-volume lookup thermometer (V1 E-step reads V_ref directly N*M times!)
-    sp_v1_e_therm = [
+    def tot_v2(doc, d):
+        im = doc["benchmarks"][f"D_{d}"]["implementations"]["triton_v2"]
+        return im["estep"]["avg_ms"] + im["mstep"]["avg_ms"]
+
+    sp_4060 = [tot_v2(t4, d) / tot_v2(g4060, d) for d in boxes]
+    sp_9070 = [tot_v2(t4, d) / tot_v2(gfx, d) for d in boxes]
+    sp_5090 = [tot_v2(t4, d) / tot_v2(g5090, d) for d in boxes]
+
+    # Also plot RTX 4060 Ti V1 E-step vs T4 V1 E-step: 1.02x identical DRAM BW, 8x larger L2 (32MB vs 4MB)!
+    sp_4060_cache_iso = [
         t4["benchmarks"][f"D_{d}"]["implementations"]["triton_v1"]["estep"]["avg_ms"]
-        / gfx["benchmarks"][f"D_{d}"]["implementations"]["triton_v1"]["estep"]["avg_ms"]
+        / g4060["benchmarks"][f"D_{d}"]["implementations"]["triton_v1"]["estep"]["avg_ms"]
         for d in boxes
     ]
 
-    # Panel a: Box-Size Infinity Cache Phase-Transition Curve
     style_ax(ax1, "both")
-    # Shade Super-Linear 64 MiB Infinity Cache Window (between 4 MiB T4 L2 spill and 64 MiB RX 9070 XT IC spill)
-    ax1.axvspan(0.45, 2.98, color="#EDF4FA", alpha=0.85, zorder=0,
-                label="64 MiB Infinity Cache Residency Window (T4 L2 spilled)")
-    ax1.axvline(0.45, color=C_ACC1, linestyle="--", linewidth=1.2)
-    ax1.axvline(2.98, color=C_RAMP0, linestyle="--", linewidth=1.3)
-    ax1.axhline(546.35 / 243.27, color="#666666", linestyle=":", linewidth=1.4,
-                label="Measured GDDR6 DRAM BW Ratio (2.25x; Spec 2.00x)")
+    # Vertical cache threshold markers across the 4-tier hierarchy: 4 MiB -> 32 MiB -> 64 MiB -> 96 MiB!
+    ax1.axvline(0.38, color=C_ACC1, linestyle="--", linewidth=1.1)
+    ax1.axvline(2.18, color=C_RAMP2, linestyle="--", linewidth=1.1)
+    ax1.axvline(2.98, color=C_RAMP0, linestyle="--", linewidth=1.2)
+    ax1.axvline(3.52, color=C_TEAL, linestyle="--", linewidth=1.2)
 
-    ax1.plot(xp, sp_v1_e_therm, marker="^", markersize=6.5, linewidth=1.8, linestyle="--", color=C_ACC2,
-             label="Direct 3D Volume Lookup (V1 E-Step Cache Thermometer)")
-    ax1.plot(xp, sp_v2_m, marker="o", markersize=7, linewidth=2.3, color=C_RAMP0,
-             label="Triton V2 Lock-Free Gather M-Step Speedup")
-    ax1.plot(xp, sp_v2_em, marker="s", markersize=6.5, linewidth=2.1, color=C_RAMP1,
-             label="Triton V2 Full E+M Iteration Speedup")
-    ax1.plot(xp, sp_v2_e, marker="D", markersize=5.5, linewidth=1.7, color=C_ACC1,
-             label="Triton V2 Pose-Shared E-Step Speedup")
+    ax1.plot(xp, sp_5090, marker="^", markersize=6.5, linewidth=2.2, color=C_TEAL,
+             label="RTX 5090 V2 E+M Speedup vs T4 (96 MiB L2, 6.29x DRAM BW)")
+    ax1.plot(xp, sp_9070, marker="o", markersize=6.8, linewidth=2.3, color=C_RAMP0,
+             label="RX 9070 XT V2 E+M Speedup vs T4 (64 MiB IC, 2.25x DRAM BW)")
+    ax1.plot(xp, sp_4060_cache_iso, marker="D", markersize=5.5, linewidth=1.7, linestyle="--", color=C_ACC2,
+             label="RTX 4060 Ti 3D Lookup vs T4 (32 MiB L2, 1.02x same DRAM BW!)")
+    ax1.plot(xp, sp_4060, marker="s", markersize=5.8, linewidth=1.9, color=C_RAMP2,
+             label="RTX 4060 Ti V2 E+M Speedup vs T4 (32 MiB L2, 128-bit bus)")
 
-    for i, (ym, yem) in enumerate(zip(sp_v2_m, sp_v2_em)):
-        ax1.annotate(f"{ym:.2f}x", (xp[i], ym), textcoords="offset points", xytext=(0, 7),
-                     ha="center", fontsize=7.8, fontweight="bold", color=C_RAMP0)
-    for i, yv1 in enumerate(sp_v1_e_therm):
-        ax1.annotate(f"{yv1:.1f}x", (xp[i], yv1), textcoords="offset points", xytext=(0, 6),
-                     ha="center", fontsize=7.4, color=C_ACC2)
+    for i, yv in enumerate(sp_5090):
+        ax1.annotate(f"{yv:.2f}x", (xp[i], yv), textcoords="offset points", xytext=(0, 6),
+                     ha="center", fontsize=7.4, fontweight="bold", color=C_TEAL)
+    for i, yv in enumerate(sp_9070):
+        ax1.annotate(f"{yv:.2f}x", (xp[i], yv), textcoords="offset points", xytext=(0, 6),
+                     ha="center", fontsize=7.5, fontweight="bold", color=C_RAMP0)
+    for i, yv in enumerate(sp_4060):
+        ax1.annotate(f"{yv:.2f}x", (xp[i], yv), textcoords="offset points", xytext=(0, -12),
+                     ha="center", fontsize=7.2, fontweight="bold", color=C_RAMP2)
 
-    ax1.text(0.50, 8.1, "T4 4 MiB L2\nThreshold ->", fontsize=7.6, fontweight="bold", color="#8A561E", ha="left")
-    ax1.text(3.04, 8.1, "<- 9070 XT 64 MiB\nInfinity Cache Limit", fontsize=7.6, fontweight="bold", color=C_RAMP0, ha="left")
+    ax1.text(0.41, 8.2, "4MB\n(T4)", fontsize=7.1, fontweight="bold", color="#8A561E")
+    ax1.text(2.21, 8.2, "32MB\n(4060Ti)", fontsize=7.1, fontweight="bold", color=C_RAMP2)
+    ax1.text(2.94, 8.2, "64MB\n(9070XT)", fontsize=7.1, fontweight="bold", color=C_RAMP0, ha="right")
+    ax1.text(3.55, 8.2, "96MB\n(5090)", fontsize=7.1, fontweight="bold", color=C_TEAL)
 
     ax1.set_xticks(xp)
-    ax1.set_xticklabels([f"D={d}\n({v:.1f} MiB)" for d, v in zip(boxes, vols_mib)], fontsize=8.2)
-    ax1.set_ylim(1.5, 17.6)
+    ax1.set_xticklabels([f"D={d}\n({v:.1f} MiB)" for d, v in zip(boxes, vols_mib)], fontsize=8.1)
+    ax1.set_ylim(0.6, 11.8)
     ax1.set_xlabel("Box Size D (3D Complex Reference Half-Volume Footprint)")
-    ax1.set_ylabel("Cross-Vendor Speedup (RX 9070 XT / Tesla T4)")
-    ax1.set_title("a   On-Chip Cache Residency Phase Transition (D = 64 -> 320)", loc="left", pad=8)
-    ax1.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.95, edgecolor=C_CTX, fontsize=7.3)
+    ax1.set_ylabel("Speedup Relative to Tesla T4 (4 MiB L2)")
+    ax1.set_title("a   4-Tier Cache Residency Ladder (4 -> 32 -> 64 -> 96 MiB)", loc="left", pad=8)
+    ax1.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.95, edgecolor=C_CTX, fontsize=7.1)
 
-    # Panel b: Peak Working VRAM Compression (Unfused 4D [N,M,D,H] vs Fused Triton V2)
+    # Panel b: Peak Working VRAM Compression (Unfused 4D [N,M,D,H] vs Fused Triton V2 across 8/16/32 GiB cards)
     style_ax(ax2, "y")
     unfused_gib = [1024 * 64 * d * (d // 2 + 1) * 8 / (1024 ** 3) for d in boxes]
     v2_estep_gib = [gfx["benchmarks"][f"D_{d}"]["implementations"]["triton_v2"]["estep"]["working_vram_delta_mib"] / 1024.0 for d in boxes]
@@ -511,65 +452,43 @@ def build_figure_3(gfx: dict, t4: dict) -> None:
     ax2.bar(xp + wb, v1_estep_gib, wb, color=C_ACC1,
             label="Triton V1 Direct Register Stream")
 
-    ax2.axhline(16.0, color=C_ACC2, linestyle="--", linewidth=1.3, label="16 GiB Consumer/T4 GPU VRAM Ceiling")
-    ax2.text(0.05, 17.2, "16 GiB Physical VRAM Limit (OOM above line)", fontsize=7.8,
+    ax2.axhline(8.0, color=C_RAMP2, linestyle=":", linewidth=1.2, label="8 GiB VRAM Ceiling (RTX 4060 Ti)")
+    ax2.axhline(16.0, color=C_ACC2, linestyle="--", linewidth=1.3, label="16 GiB VRAM Ceiling (RX 9070 XT / T4)")
+    ax2.text(0.03, 8.6, "8 GiB Limit (RTX 4060 Ti)", fontsize=7.3,
+             fontweight="bold", color=C_RAMP2)
+    ax2.text(0.05, 16.7, "16 GiB Limit (RX 9070 XT / Tesla T4)", fontsize=7.4,
              fontweight="bold", color=C_ACC2)
 
     for i, (ug, vg) in enumerate(zip(unfused_gib, v2_estep_gib)):
         pct_save = (1.0 - vg / ug) * 100.0
         ax2.text(xp[i] - wb, ug + 0.45, f"{ug:.1f}G", ha="center", va="bottom", fontsize=7.4, color=C_SUB)
         ax2.text(xp[i], vg + 0.45, f"{vg*1024:.0f}M\n(-{pct_save:.0f}%)", ha="center", va="bottom",
-                 fontsize=7.1, fontweight="bold", color=C_RAMP0)
+                 fontsize=7.0, fontweight="bold", color=C_RAMP0)
 
     ax2.set_xticks(xp)
     ax2.set_xticklabels([f"D={d}" for d in boxes])
     ax2.set_ylim(0, 28.5)
     ax2.set_xlabel("Box Size D (N = 1,024 Particles, M = 64 Candidate Poses)")
     ax2.set_ylabel("E-Step Working Memory Footprint (GiB)")
-    ax2.set_title("b   Elimination of 4D Slice Intermediates (-98.1% Working VRAM)", loc="left", pad=8)
-    ax2.legend(loc="upper left", frameon=True, facecolor="white", edgecolor=C_CTX, fontsize=7.7)
+    ax2.set_title("b   4D Slice Elimination Unlocks D=320 Even on 8 GiB GPUs", loc="left", pad=8)
+    ax2.legend(loc="upper left", frameon=True, facecolor="white", edgecolor=C_CTX, fontsize=7.2)
 
     for ext in ("png", "pdf"):
         fig.savefig(FIG_DIR / f"fig3_infinity_cache_phase_transition.{ext}", dpi=300)
     plt.close(fig)
-    print("[Fig 3] Saved fig3_infinity_cache_phase_transition.png/.pdf")
+    print("[Fig 3] Saved 4-GPU fig3_infinity_cache_phase_transition.png/.pdf")
 
 
 def main() -> None:
     gfx = json.loads((ROOT / "benchmark_results_gfx1201.json").read_text(encoding="utf-8"))
     t4 = json.loads((ROOT / "benchmark_results_T4.json").read_text(encoding="utf-8"))
+    g4060 = json.loads((ROOT / "benchmark_results_RTX4060TI.json").read_text(encoding="utf-8"))
+    g5090 = json.loads((ROOT / "benchmark_results_RTX5090.json").read_text(encoding="utf-8"))
     emp = json.loads((ROOT / "results_empiar10028" / "empiar10028_validation_results.json").read_text(encoding="utf-8"))
 
-    # Also save formal article_style.triton_cryoem.v1.json documenting unified color semantics
-    article_style = {
-        "schema_version": 1,
-        "article": "TritonCryoEM: Cross-Platform Fused Cryo-EM 3D Fourier E-M Refinement",
-        "palette_id": "dopely_retro_blues",
-        "tokens": {
-            "ramp_0": C_RAMP0,
-            "ramp_1": C_RAMP1,
-            "ramp_2": C_RAMP2,
-            "ramp_3": C_RAMP3,
-            "ramp_4": C_RAMP4,
-            "accent_1": C_ACC1,
-            "accent_2": C_ACC2,
-            "context": C_CTX,
-            "text": C_TEXT,
-            "background": "#FFFFFF",
-        },
-        "semantic_bindings": {
-            "rx9070xt_triton_v2_and_halfA": C_RAMP0,
-            "full_80S_ribosome_surface": C_RAMP1,
-            "tesla_t4_triton_v2_and_halfB": C_ACC1,
-            "torch_projectors_cuda_cpp_and_cubic": C_ACC2,
-            "triton_v1_ablation": C_RAMP3,
-        },
-    }
-    (FIG_DIR / "article_style.triton_cryoem.v1.json").write_text(json.dumps(article_style, indent=2), encoding="utf-8")
-
-    build_figure_1(gfx, t4, emp)
-    build_figure_2(gfx, t4)
-    build_figure_3(gfx, t4)
+    build_figure_1(emp)
+    build_figure_2(t4, g4060, gfx, g5090)
+    build_figure_3(t4, g4060, gfx, g5090)
 
 
 if __name__ == "__main__":
