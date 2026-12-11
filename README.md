@@ -3,6 +3,7 @@
 **English | [中文文档 (README_ZH.md)](README_ZH.md) | [中文实验总报告 (BENCHMARK_REPORT_ZH.md)](BENCHMARK_REPORT_ZH.md)**
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/1AtxKD1TFsxyppoJvQfzZQDQEpY5BNyFt)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25093951.svg)](https://doi.org/10.5281/zenodo.25093951)
 [![License: MIT](https://img.shields.io/badge/License-MIT-004B87.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-2E6A9B.svg)](pyproject.toml)
 [![Backends: AMD ROCm & NVIDIA CUDA](https://img.shields.io/badge/Triton-AMD%20ROCm%20%7C%20NVIDIA%20CUDA-C78A49.svg)](triton_cryoem_kernels.py)

@@ -3,6 +3,7 @@ title: "TritonCryoEM: Cross-Platform Fused Fourier E-M Refinement Operators for 
 message: "If you use TritonCryoEM in your research or software, please cite it using the metadata below."
 type: software
 version: 0.1.0
+doi: "10.5281/zenodo.25093951"
 date-released: "2026-12-11"
 license: MIT
 repository-code: "https://github.com/M1yahanya-Yu/TritonCryoEM"
