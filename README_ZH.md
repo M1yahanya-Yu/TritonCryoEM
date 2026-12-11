@@ -123,7 +123,7 @@ M-step 对带 CTF、无颗粒权重、无平移、使用完整半径的线性反
 
 从源码目录运行 `python benchmarks/benchmark_dispatch.py --box 192`，可用同一组输入比较 E-step 和 M-step 各路径。对于 RTX 5090、1,024 个颗粒，D=192、256、320 三档可分别加 `--calibrate-mstep` 做本机校准。基准在数值误差通过检查后，保存预热后耗时中位数较低的实现，并分别输出本次测量时的默认路径和新保存的选择。缓存位于 `$XDG_CACHE_HOME/triton-cryoem`（默认为 `~/.cache/triton-cryoem`），按设备、操作系统版本、PyTorch/CUDA 构建、Triton 版本和输入形状匹配。重新校准后，重启已有工作进程以加载新选择。更新显卡驱动后应重新校准。
 
-仓库内置了**零污染、免配置的朋友一键测速分发包** [`friend_benchmark_kit/TritonCryoEM_Friend_Bench_v0.1.1.zip`](friend_benchmark_kit/TritonCryoEM_Friend_Bench_v0.1.1.zip)（源码目录 [`friend_benchmark_kit/`](friend_benchmark_kit/)）：
+仓库内置了**零污染、免配置的朋友一键测速分发包** [`friend_benchmark_kit/TritonCryoEM_Friend_Bench_v0.1.2.zip`](friend_benchmark_kit/TritonCryoEM_Friend_Bench_v0.1.2.zip)（源码目录 [`friend_benchmark_kit/`](friend_benchmark_kit/)）：
 * **Windows 朋友**：解压后直接双击 **`一键测试显卡性能_Windows.bat`**（`v0.1.1` 已改用磁盘 `.py` 自检脚本 `_triton_selfcheck.py` 完美适配 Triton `inspect.getsourcelines` 机制，且自动按盒尺寸隔离独立子进程，彻底避免 Windows 页面文件在 $D=320$ 提交耗尽；若无现成环境则自动在文件夹内建立 `.bench_venv`，绝不污染原有环境，无需安装 Visual Studio 或 CUDA Toolkit！）。
 * **Linux / WSL2 / 云主机朋友**：解压后执行 `bash run_friend_benchmark.sh`。
 * **自动回传与开源社区共建**：约 3–5 分钟跑完五档（$D=64\dots 320$）后，自动弹出 `results_out/` 文件夹，内含一份直观的**中文对比战报 `性能测试报告_<显卡名>.md`** 以及一个仅约 40 KB 的 **`回传结果包_<显卡名>_<时间>.zip`**。
