@@ -5,23 +5,13 @@ KIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "${KIT_DIR}"
 
 echo "=========================================================================="
-echo "  TritonCryoEM v0.1.0 — Linux / WSL2 显卡跨平台科研算子一键测速包"
+echo "  TritonCryoEM v0.1.1 — Linux / WSL2 显卡跨平台科研算子一键测速包"
 echo "=========================================================================="
 
 check_py() {
     local py="$1"
     [ -x "$(command -v "$py" 2>/dev/null || echo "$py")" ] || return 1
-    "$py" - <<'PY' >/dev/null 2>&1
-import torch, triton, triton.language as tl
-assert torch.cuda.is_available()
-@triton.jit
-def _k(p):
-    tl.store(p, tl.load(p) + 1.0)
-x = torch.zeros(1, device="cuda", dtype=torch.float32)
-_k[(1,)](x)
-torch.cuda.synchronize()
-assert float(x.item()) == 1.0
-PY
+    "$py" "${KIT_DIR}/_triton_selfcheck.py" 2>/dev/null | grep -q "READY_OK"
 }
 
 SELECTED_PY=""

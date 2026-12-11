@@ -1,9 +1,10 @@
-"""Universal 1-Click Friend GPU Benchmark Runner & Telemetry Bundler for TritonCryoEM v0.1.0.
+"""Universal 1-Click Friend GPU Benchmark Runner & Telemetry Bundler for TritonCryoEM v0.1.1.
 
 Executes the exact SHA-256 locked `01_probe_roofline.py` and `cryo_bench_harness.py`
-across D in {64, 128, 192, 256, 320} while sampling live GPU power (Watts), boost
-clocks (MHz), and temperatures (C), then writes a Chinese performance report and a
-single ~40 KB `.zip` bundle ready to send back via WeChat / QQ / Discord / Email.
+across D in {64, 128, 192, 256, 320} (using per-box subprocess isolation on Windows to
+prevent Windows virtual-memory/pagefile commit exhaustion at D=320) while sampling live
+GPU power (Watts), boost clocks (MHz), and temperatures (C), then writes a Chinese
+performance report and a single ~40 KB `.zip` bundle ready to send back.
 """
 
 from __future__ import annotations
@@ -244,7 +245,7 @@ def render_friend_markdown_report(
     )
 
     lines = [
-        f"# TritonCryoEM v0.1.0 显卡跨平台实测战报 —— `{gpu_name}`",
+        f"# TritonCryoEM v0.1.1 显卡跨平台实测战报 —— `{gpu_name}`",
         "",
         f"> **测试完成时间**：`{bench_doc['timestamp_utc']}`  ",
         f"> **物理裁判锁校验**：`cryo_bench_harness.py` (`{bench_doc['harness_sha256'][:16]}...`) —— **100% 校验通过**  ",
@@ -338,6 +339,7 @@ def main() -> None:
     ap.add_argument("--gpu-tag", default="auto", help="Optional custom GPU tag")
     ap.add_argument("--boxes", type=int, nargs="+", default=[64, 128, 192, 256, 320])
     ap.add_argument("--skip-cpp-build", action="store_true", help="Skip optional torch-projectors C++ source build")
+    ap.add_argument("--per-box-subprocess", action="store_true", help="Force isolated subprocess per box size (auto-enabled on Windows)")
     ap.add_argument("--no-open-explorer", action="store_true", help="Do not open Explorer window on completion")
     args = ap.parse_args()
 
@@ -390,17 +392,48 @@ def main() -> None:
     idle_snap = query_nvidia_smi_snapshot()
     sampler = LiveGpuTelemetrySampler(interval_sec=0.20)
     sampler.start()
-    print(f"[4/5] Running 5-box Cryo-EM E-M benchmark ({args.boxes}) — takes ~2–4 minutes...")
-    cmd = [
-        sys.executable,
-        str(kit_dir / "cryo_bench_harness.py"),
-        "--gpu-tag", tag,
-        "--boxes", *[str(b) for b in args.boxes],
-        "--require-triton",
-    ]
-    # On AMD ROCm WSL2, enable deterministic algorithms to avoid nightly index_add_ hang
     env = os.environ.copy()
-    subprocess.run(cmd, env=env, check=True)
+    use_split_boxes = (os.name == "nt" or args.per_box_subprocess) and len(args.boxes) > 1
+    if use_split_boxes:
+        print(
+            f"[4/5] Running {len(args.boxes)}-box Cryo-EM E-M benchmark ({args.boxes}) in isolated per-box subprocesses "
+            "(prevents Windows pagefile/virtual-memory commit exhaustion at D=320)..."
+        )
+        merged_doc: dict | None = None
+        for idx_b, b in enumerate(args.boxes, start=1):
+            part_tag = f"{tag}_partD{b}"
+            print(f"  -> [{idx_b}/{len(args.boxes)}] Benchmarking D={b} in fresh process...", flush=True)
+            cmd_b = [
+                sys.executable,
+                str(kit_dir / "cryo_bench_harness.py"),
+                "--gpu-tag", part_tag,
+                "--boxes", str(b),
+                "--require-triton",
+            ]
+            subprocess.run(cmd_b, env=env, check=True)
+            part_path = kit_dir / f"benchmark_results_{part_tag}.json"
+            part_doc = json.loads(part_path.read_text(encoding="utf-8"))
+            if merged_doc is None:
+                merged_doc = part_doc
+                merged_doc["gpu_tag"] = tag
+            else:
+                merged_doc["benchmarks"].update(part_doc["benchmarks"])
+                merged_doc["timestamp_utc"] = part_doc["timestamp_utc"]
+            part_path.unlink(missing_ok=True)
+        assert merged_doc is not None
+        (kit_dir / f"benchmark_results_{tag}.json").write_text(
+            json.dumps(merged_doc, indent=2), encoding="utf-8"
+        )
+    else:
+        print(f"[4/5] Running 5-box Cryo-EM E-M benchmark ({args.boxes}) — takes ~2–4 minutes...")
+        cmd = [
+            sys.executable,
+            str(kit_dir / "cryo_bench_harness.py"),
+            "--gpu-tag", tag,
+            "--boxes", *[str(b) for b in args.boxes],
+            "--require-triton",
+        ]
+        subprocess.run(cmd, env=env, check=True)
     telemetry_summary = sampler.stop_and_summarize(idle_snap)
 
     bench_src = kit_dir / f"benchmark_results_{tag}.json"

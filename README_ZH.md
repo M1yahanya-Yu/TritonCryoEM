@@ -1,9 +1,9 @@
-# TritonCryoEM (`v0.1.0`) —— 中文说明文档
+# TritonCryoEM (`v0.1.1`) —— 中文说明文档
 
 **[English README](README.md) | 中文文档**
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/1AtxKD1TFsxyppoJvQfzZQDQEpY5BNyFt)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25093951.svg)](https://doi.org/10.5281/zenodo.25093951)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25093950.svg)](https://doi.org/10.5281/zenodo.25093950)
 [![License: MIT](https://img.shields.io/badge/License-MIT-004B87.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-2E6A9B.svg)](pyproject.toml)
 [![Backends: AMD ROCm & NVIDIA CUDA](https://img.shields.io/badge/Triton-AMD%20ROCm%20%7C%20NVIDIA%20CUDA-C78A49.svg)](triton_cryoem_kernels.py)
@@ -29,19 +29,19 @@
 
 ---
 
-## 跨阵营四代架构 × 四级缓存天梯一览（$N = 1,024$ 颗粒，$M = 64$ 候选姿态）
+## 跨阵营五卡 × 四代架构缓存天梯一览（$N = 1,024$ 颗粒，$M = 64$ 候选姿态）
 
-**零行算子源码修改**，在同一把 SHA-256 锁定物理裁判下横跨四代微架构与四级片上缓存阶梯（`4 MiB` $\to$ `32 MiB` $\to$ `64 MiB` $\to$ `96 MiB`）：
+**零行算子源码修改**，在同一把 SHA-256 锁定物理裁判下横跨五张代表性显卡、四代微架构与四级片上缓存阶梯（`4 MiB` $\to$ `32 MiB` $\to$ `64 MiB` [`RTX 4080` & `RX 9070 XT`] $\to$ `96 MiB`）：
 
-| 盒尺寸 $D$（3D 半体） | Tesla T4 (`4MB` L2) `torch-projectors` C++ | Tesla T4 (`4MB` L2) `Triton V2` | RTX 4060 Ti (`32MB` L2) `Triton V2` | RX 9070 XT (`64MB` IC) `Triton V2` | RTX 5090 (`96MB` L2) `Triton V2` |
-|---:|---:|---:|---:|---:|---:|
-| **64** (`1.03 MiB`) | `34.13 / 4.16 ms` | `0.89 / 8.01 ms` | `0.44 / 3.98 ms` | **`0.38 / 1.48 ms`** | **`0.23 / 2.01 ms`** |
-| **128** (`8.12 MiB`) | `122.78 / 24.75 ms` | `3.06 / 22.09 ms` | `1.62 / 13.21 ms` | **`1.21 / 4.36 ms`** | **`0.66 / 3.28 ms`** |
-| **192** (`27.28 MiB`) | `292.17 / 89.47 ms` | `8.00 / 36.78 ms` | `3.69 / 30.56 ms` | **`2.27 / 9.89 ms`** | **`1.46 / 5.36 ms`** |
-| **256** (`64.50 MiB`) | `576.20 / 154.68 ms` | `15.35 / 63.12 ms` | `6.28 / 47.61 ms` | **`4.10 / 16.22 ms`** | **`2.58 / 9.76 ms`** |
-| **320** (`125.78 MiB`) | `897.49 / 327.78 ms` | `25.81 / 99.48 ms` | `9.87 / 69.91 ms` | **`6.78 / 28.41 ms`** | **`4.08 / 14.20 ms`** |
+| 盒尺寸 $D$（3D 半体） | Tesla T4 (`4MB` L2) `torch-projectors` C++ | Tesla T4 (`4MB` L2) `Triton V2` | RTX 4060 Ti (`32MB` L2) `Triton V2` | RTX 4080 (`64MB` L2, Win11) `Triton V2` [最优 `V1`] | RX 9070 XT (`64MB` IC) `Triton V2` | RTX 5090 (`96MB` L2) `Triton V2` |
+|---:|---:|---:|---:|---:|---:|---:|
+| **64** (`1.03 MiB`) | `34.13 / 4.16 ms` | `0.89 / 8.01 ms` | `0.44 / 3.98 ms` | `0.56 / 8.58 ms` [`1.42 ms`] | **`0.38 / 1.48 ms`** | **`0.23 / 2.01 ms`** |
+| **128** (`8.12 MiB`) | `122.78 / 24.75 ms` | `3.06 / 22.09 ms` | `1.62 / 13.21 ms` | `1.73 / 21.40 ms` [`4.55 ms`] | **`1.21 / 4.36 ms`** | **`0.66 / 3.28 ms`** |
+| **192** (`27.28 MiB`) | `292.17 / 89.47 ms` | `8.00 / 36.78 ms` | `3.69 / 30.56 ms` | `4.31 / 21.79 ms` [`10.07 ms`] | **`2.27 / 9.89 ms`** | **`1.46 / 5.36 ms`** |
+| **256** (`64.50 MiB`) | `576.20 / 154.68 ms` | `15.35 / 63.12 ms` | `6.28 / 47.61 ms` | `7.48 / 30.81 ms` [`19.93 ms`] | **`4.10 / 16.22 ms`** | **`2.58 / 9.76 ms`** |
+| **320** (`125.78 MiB`) | `897.49 / 327.78 ms` | `25.81 / 99.48 ms` | `9.87 / 69.91 ms` | `11.55 / 39.19 ms` [`40.01 ms`] | **`6.78 / 28.41 ms`** | **`4.08 / 14.20 ms`** |
 
-*(注：表中为 `E-step / M-step` 耗时。在主流 $D=192$ 下，`$599` 消费级 **RX 9070 XT** 单轮 E+M 达 `82.3 iter/s`，每 `$1,000` 硬件预算吞吐性价比达旗舰 **RTX 5090** 的 **1.87×** [`137.4` vs `73.4 iter/s/$1k`]；而仅 8 GiB 显存的 **RTX 4060 Ti** 亦凭借 `-98.1%` 四维切片显存压缩无压力跑通 $D=320$！完整 71 行四卡数据见 [`MULTI_GPU_MATRIX.md`](MULTI_GPU_MATRIX.md)。)*
+*(注：表中为 `E-step / M-step` 耗时；Windows 11 **RTX 4080** 方括号内为利用 Ada 硬件 L2 `atomicAdd` 的 `triton_v1` E+M 总耗时。对比 `$599` **RX 9070 XT**（`8 MiB L2 + 64 MiB Infinity Cache`）与 `$1,199` **RTX 4080**（`64 MiB L2`）：RX 9070 XT 在融合 E-step 上全线领先 **1.43×–1.90×**，在 $D=320$ M-step 上追平 4080 最优模式（`28.41 ms` V2 vs `27.88 ms` V1），并以一半的首发价赢下 $D=320$ 完整 E+M 迭代（`35.19 ms` vs `40.01 ms` Eager / `38.87 ms` Graph）！更有彩蛋实测：**AMD Radeon 780M 轻薄本核显（`gfx1103`，RDNA 3 APU，共享内存峰值仅 `1.99 GiB`）** 亦零修改跑通全五档，在 $D=192\dots 320$ 上端到端反超数据中心 **Tesla T4 手写 CUDA C++ (`torch-projectors`) 达 `3.16×–3.63×`**！完整数据见 [`benchmarks/MULTI_GPU_MATRIX.md`](benchmarks/MULTI_GPU_MATRIX.md)。)*
 
 完整微架构剖析、ISA 寄存器计数表与真实核糖体数据请见中文总报告 [`BENCHMARK_REPORT_ZH.md`](BENCHMARK_REPORT_ZH.md)（英文版 [`BENCHMARK_REPORT.md`](BENCHMARK_REPORT.md)）。
 
@@ -67,8 +67,8 @@ pip install --no-build-isolation --no-deps -e .
 
 ## 发给朋友的一键显卡跨卡测试包（RTX 4080 / 5070 Ti / 5070 等）
 
-仓库内置了**零污染、免配置的朋友一键测速分发包** [`TritonCryoEM_Friend_Bench_v0.1.0.zip`](TritonCryoEM_Friend_Bench_v0.1.0.zip)（源码目录 [`friend_benchmark_kit/`](friend_benchmark_kit/)）：
-* **Windows 朋友**：解压后直接双击 **`一键测试显卡性能_Windows.bat`**（若本机已有 PyTorch+Triton 则直接开跑；若没有，自动在文件夹内建立独立临时 `.bench_venv` 虚拟环境，绝不污染朋友原有环境，全程无需安装 Visual Studio 或 CUDA Toolkit！）。
+仓库内置了**零污染、免配置的朋友一键测速分发包** [`TritonCryoEM_Friend_Bench_v0.1.1.zip`](TritonCryoEM_Friend_Bench_v0.1.1.zip)（源码目录 [`friend_benchmark_kit/`](friend_benchmark_kit/)）：
+* **Windows 朋友**：解压后直接双击 **`一键测试显卡性能_Windows.bat`**（`v0.1.1` 已改用磁盘 `.py` 自检脚本 `_triton_selfcheck.py` 完美适配 Triton `inspect.getsourcelines` 机制，且自动按盒尺寸隔离独立子进程，彻底避免 Windows 页面文件在 $D=320$ 提交耗尽；若无现成环境则自动在文件夹内建立 `.bench_venv`，绝不污染原有环境，无需安装 Visual Studio 或 CUDA Toolkit！）。
 * **Linux / WSL2 / 云主机朋友**：解压后执行 `bash run_friend_benchmark.sh`。
 * **自动回传与开源社区共建**：约 3–5 分钟跑完五档（$D=64\dots 320$）后，自动弹出 `results_out/` 文件夹，内含一份直观的**中文对比战报 `性能测试报告_<显卡名>.md`** 以及一个仅约 40 KB 的 **`回传结果包_<显卡名>_<时间>.zip`**。
   * **朋友私发**：直接把该 `.zip` 微信/QQ 发回，放入 [`benchmarks/friend_returns/`](benchmarks/friend_returns/) 执行 `python benchmarks/summarize_4gpu_matrix.py` 即可自动合入多卡总表；

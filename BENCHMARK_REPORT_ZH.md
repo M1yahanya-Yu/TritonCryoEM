@@ -1,6 +1,6 @@
-# TritonCryoEM v0.1.0 —— 跨阵营基准评测、微架构剖析与真实生物大分子验证报告
+# TritonCryoEM v0.1.1 —— 跨阵营基准评测、微架构剖析与真实生物大分子验证报告
 
-> **核心结论摘要**：`TritonCryoEM`（`v0.1.0`）提供了一套纯 Python + OpenAI Triton 单源、零 C++ 编译依赖的冷冻电镜（Cryo-EM）三维傅里叶期望最大化（E-M）精修核心算子库（`triton_project`、`triton_estep_pose_search`、`triton_mstep_backproject`）。**在不修改任何一行算子源码的前提下**，同一份代码同时在 **AMD ROCm（`gfx1201`，Radeon RX 9070 XT）** 与 **NVIDIA CUDA（`sm_75`，Google Colab Tesla T4）** 上全线通过物理伴随恒等式与真实核糖体三维重构验证：
+> **核心结论摘要**：`TritonCryoEM`（`v0.1.1`）提供了一套纯 Python + OpenAI Triton 单源、零 C++ 编译依赖的冷冻电镜（Cryo-EM）三维傅里叶期望最大化（E-M）精修核心算子库（`triton_project`、`triton_estep_pose_search`、`triton_mstep_backproject`）。**在不修改任何一行算子源码的前提下**，同一份代码同时在 **AMD ROCm（`gfx1201`，Radeon RX 9070 XT）** 与 **NVIDIA CUDA（`sm_75` Tesla T4、`sm_89` RTX 4060 Ti & RTX 4080、`sm_120` RTX 5090）** 五张显卡上全线通过物理伴随恒等式与手性三维恢复验证：
 >
 > * **同卡融合降维收益（NVIDIA Tesla T4 同硅片对比）**：在同一张 `sm_75` Tesla T4 上对标行业手写 CUDA C++ 标尺库 **`warpem/torch-projectors v0.13.1`**，`TritonCryoEM V2` 在融合 E-step 姿态似然搜索（$N=1024, M=64$）上实现 **34.8×–40.1×** 提速（覆盖 $D \in \{64\dots 320\}$），彻底消除 `[N, M, D, H]` 四维中间切片落盘（在 $D=320$ 将工作显存从 `25.16 GiB` OOM 压缩 **-98.1%** 至 `486 MiB`）；在中大尺寸（$D=192\dots 320$）M-step 三维加权反投影上亦较手写 CUDA C++ 原子 Scatter 提速 **2.43×–3.30×**。
 > * **消费级 RDNA 4 + 64 MiB Infinity Cache 超线性解锁（AMD Radeon RX 9070 XT）**：在官方指导价 `$599` 的消费级 Radeon RX 9070 XT（`gfx1201`）上，`TritonCryoEM V2` 在 $D=128$ 达到 **`1.207 ms` E-step / `4.358 ms` M-step**，在 $D=192$ 达到 **`2.267 ms` E-step / `9.887 ms` M-step** —— 完整 E+M 单轮迭代较 Tesla T4（`Triton V2`）快 **3.68×–4.80×**（在三维半体常驻 64 MiB Infinity Cache 区间内显著超越 **2.25×** 实测物理显存带宽比，呈现超线性缓存驻留收益），较 Tesla T4 上的 `torch-projectors` CUDA C++ 基线在 $D=192$ 实现 **31.4× 端到端迭代加速**（其中 E-step **128.9×**，M-step **9.05×**）。
@@ -41,17 +41,20 @@
 | **参考硬件成本（MSRP / 现货）** | **`$599` 官方 MSRP**（现货约 `$699`） | `$2,299` 首发 MSRP（二手存量约 `$750`） | **0.26× 首发硬件成本** |
 | **运行时软件栈** | PyTorch `2.13.0a0+rocm7.13`, Triton `3.7.0` | PyTorch `2.15.0+cu132`, Triton `3.9.0` | **0 行算子源码修改** |
 
-### 四代架构裸金属扩展横评（`4 MiB -> 32 MiB -> 64 MiB -> 96 MiB` 四级缓存天梯）
+### 五卡四代架构裸金属 + 云端扩展横评（`4 MiB -> 32 MiB -> 64 MiB [4080 & 9070 XT] -> 96 MiB` 缓存天梯）
 
-通过一键跨卡测速包在同一把 SHA-256 锁定物理裁判（`746AA49B...`）下的实测回传，评测矩阵进一步覆盖了横跨两家厂商、四代 GPU 微架构的完整片上缓存阶梯（完整 71 行五档明细见 [`MULTI_GPU_MATRIX.md`](MULTI_GPU_MATRIX.md)）：
+通过一键跨卡测速包在同一把 SHA-256 锁定物理裁判（`746AA49B...`）下的实测回传，评测矩阵已覆盖横跨两家厂商、四代 GPU 微架构的五张代表性显卡（完整 80 行五档明细见 [`benchmarks/MULTI_GPU_MATRIX.md`](benchmarks/MULTI_GPU_MATRIX.md)）：
 
 | 显卡平台 | 微架构与计算单元 | 片上 L2/LLC | 实测 8 MiB 缓存带宽 | 实测 512 MiB 显存带宽 | 实测平均 / 峰值满载功耗 | `D=192` V2 E / M (ms) | `D=192` 每 `$1k` MSRP 吞吐 | GPU FP32 伴随误差 $\varepsilon_{\text{pair}}$ |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | **NVIDIA Tesla T4** | Turing `sm_75` (40 SMs) | `4 MiB` | `234.42 GB/s` | `243.27 GB/s` | `70 W` TDP | `7.996 / 36.775` | `9.7 iter/s` (`$2,299`) | `9.15e-8` |
 | **NVIDIA RTX 4060 Ti 8GB** | Ada `sm_89` (34 SMs) | `32 MiB` | `1,493.53 GB/s` | `248.92 GB/s` | `80.1 W` / `155.4 W` (`2805 MHz`) | `3.685 / 30.561` | `73.2 iter/s` (`$399`) | `3.90e-8` |
+| **NVIDIA RTX 4080 16GB (Win11)** | Ada `sm_89` (76 SMs) | `64 MiB` | `1,351.82 GB/s` | `585.52 GB/s` | `320 W` TDP | `4.306 / 21.794` (`15.12 ms` Graph; `10.07 ms` V1) | `55.1` V2G / `86.6` V1 (`$1,199`) | `9.34e-8` |
 | **AMD Radeon RX 9070 XT** | RDNA 4 `gfx1201` (64 CUs) | `64 MiB` | `1,144.29 GB/s` | `546.35 GB/s` | `292.3 W` / `368.0 W` (`3311 MHz`) | **`2.267 / 9.887`** | **`137.4 iter/s` (`$599`)** | `9.25e-8` |
 | **NVIDIA RTX 5090 32GB** | Blackwell `sm_120` (170 SMs) | `96 MiB` | **`4,037.02 GB/s`** | **`1,530.33 GB/s`** | `281.6 W` / `489.2 W` (`2940 MHz`) | **`1.457 / 5.357`** | `73.4 iter/s` (`$1,999`) | `3.95e-8` |
 
+* **16 GiB 桌面级双雄严谨对照（`RX 9070 XT` [`8 MiB L2 + 64 MiB IC`] vs `RTX 4080` [`64 MiB L2`]）**：两卡同为 16 GiB / 256-bit 显存（实测显存带宽 `546.35` vs `585.52 GB/s`）。经与 **Astra (`ultra`)** 联合代码级审计确认：在融合 E-step 上，`$599` 的 RX 9070 XT 全五档领先 `$1,199` 的 RTX 4080 达 **1.43×–1.90×**（除 RDNA 4 Wave32 访存效率外，76 SM 的 4080 触发了 `T=128 < 2*SM` 的 Split-K 分支产生原子累加，而 32 WGP 的 9070 XT 走无原子写的 `(16,32,32)` 大分块路径，操作数复用高 4 倍）；在 M-step 上，NVIDIA Ada 凭借 L2 级硬件 `atomicAdd` 在中小尺寸令 `triton_v1` 占优（$D=192$ `5.76 ms` vs `9.89 ms`），到 $D=320$ 两卡 M-step 逼近持平（4080 `V1` `27.88 ms` vs 9070 XT `V2` `28.41 ms`），最终 **`RX 9070 XT V2` 凭借 E-step 优势以 `35.19 ms` 赢下 $D=320$ 完整 E+M 迭代（胜过 4080 最优 `40.01 ms` Eager / `38.87 ms` Graph，且首发价仅一半）**！
+* **轻薄本核显破圈实测（`AMD Radeon 780M`，RDNA 3 `gfx1103` APU 集显）**：在无独立显卡的轻薄本共享内存核显上，同一套 `TritonCryoEM V2` 零源码修改一次跑通 $D=64\dots 320$ 全五档（100% 姿态恢复率，$D=320$ 峰值共享内存仅 **`1.99 GiB`**），在 $D=192\dots 320$ 上**端到端总速度反超数据中心 Tesla T4 手写 CUDA C++ (`torch-projectors`) 达 `3.16×–3.63×`**（其中 E-step 快 **17.3×–21.2×**，$D=320$ M-step 亦以 `295.05 ms` 反超 T4 CUDA C++ 的 `327.78 ms`）！
 * **纯粹片上缓存对照实验（`RTX 4060 Ti` vs `Tesla T4`）**：128-bit 位宽的 RTX 4060 Ti 实测显存带宽（`248.92 GB/s`）与 Tesla T4（`243.27 GB/s`）几乎 **1:1 相等（仅 1.02×）**，但凭借 **32 MiB L2** 在 $D=128 / 192$ 三维半体查表上跑出 T4 的 **`3.52× / 5.50×`** 超线性加速；同时凭借 V2 对四维中间切片 `-98.1%` 的显存压缩，**仅 8 GiB 显存的 4060 Ti 亦可无压力跑穿 $D=320$（原未融合方案需 `25.16 GiB` 直接爆显存）**！
 * **消费级硬件民主化性价比标杆（`RX 9070 XT` vs `RTX 5090`）**：在主流 $D=192$ 下，`$599` 的 RX 9070 XT 以 **30% 的首发价格（不到四分之一的现货价）** 达成了卡皇 RTX 5090 **56.1% 的绝对迭代吞吐率**（`82.3` vs `146.8 iter/s`），**每 `$1,000` 硬件预算吞吐性价比高达 RTX 5090 的 `1.87×`**（`137.4` vs `73.4 iter/s/$1k`）。
 

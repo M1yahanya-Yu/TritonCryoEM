@@ -7,7 +7,7 @@ $KitDir = Split-Path -Parent $MyInvocation.MyCommand.Definition
 Set-Location -LiteralPath $KitDir
 
 Write-Host "==========================================================================" -ForegroundColor Cyan
-Write-Host "  TritonCryoEM v0.1.0 — 显卡跨平台科研算子一键测速包 (RTX 40/50 系 & RDNA4)" -ForegroundColor Cyan
+Write-Host "  TritonCryoEM v0.1.1 — 显卡跨平台科研算子一键测速包 (RTX 40/50 系 & RDNA4)" -ForegroundColor Cyan
 Write-Host "==========================================================================" -ForegroundColor Cyan
 
 if (Get-Command "nvidia-smi.exe" -ErrorAction SilentlyContinue) {
@@ -17,23 +17,23 @@ if (Get-Command "nvidia-smi.exe" -ErrorAction SilentlyContinue) {
 
 function Test-ReadyPython([string]$PyExe) {
     if (-not $PyExe -or -not (Test-Path -LiteralPath $PyExe)) { return $false }
-    $checkCode = @"
-import torch, triton, triton.language as tl
-assert torch.cuda.is_available()
-@triton.jit
-def _k(p):
-    tl.store(p, tl.load(p) + 1.0)
-x = torch.zeros(1, device='cuda', dtype=torch.float32)
-_k[(1,)](x)
-torch.cuda.synchronize()
-assert float(x.item()) == 1.0
-print('READY_OK')
-"@
+    # Guard against Windows Microsoft Store stub python.exe (0-byte reparse point in WindowsApps)
+    if ($PyExe -match "WindowsApps\\python3?\.exe$") {
+        try {
+            $item = Get-Item -LiteralPath $PyExe -ErrorAction SilentlyContinue
+            if ($item -and $item.Length -eq 0) { return $false }
+        } catch {}
+    }
+    $CheckScript = Join-Path $KitDir "_triton_selfcheck.py"
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
     try {
-        $out = $checkCode | & $PyExe - 2>$null
-        return ($out -match "READY_OK")
+        $out = & $PyExe $CheckScript 2>&1
+        return (($LASTEXITCODE -eq 0) -and (($out -join "`n") -match "READY_OK"))
     } catch {
         return $false
+    } finally {
+        $ErrorActionPreference = $prevEap
     }
 }
 
