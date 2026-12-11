@@ -65,4 +65,6 @@ pip install --no-build-isolation --no-deps -e .
 仓库内置了**零污染、免配置的朋友一键测速分发包** [`TritonCryoEM_Friend_Bench_v0.1.0.zip`](TritonCryoEM_Friend_Bench_v0.1.0.zip)（源码目录 [`friend_benchmark_kit/`](friend_benchmark_kit/)）：
 * **Windows 朋友**：解压后直接双击 **`一键测试显卡性能_Windows.bat`**（若本机已有 PyTorch+Triton 则直接开跑；若没有，自动在文件夹内建立独立临时 `.bench_venv` 虚拟环境，绝不污染朋友原有环境，全程无需安装 Visual Studio 或 CUDA Toolkit！）。
 * **Linux / WSL2 / 云主机朋友**：解压后执行 `bash run_friend_benchmark.sh`。
-* **自动回传**：约 3–5 分钟跑完五档（$D=64\dots 320$）后，自动弹出 `results_out/` 文件夹，内含一份直观的**中文对比战报 `性能测试报告_<显卡名>.md`** 以及一个仅约 40 KB 的 **`回传结果包_<显卡名>_<时间>.zip`**。朋友只需把这一个 `.zip` 发回给你，放入本仓库执行 `python benchmarks/summarize_4gpu_matrix.py --friend-zips <路径>/*.zip` 即可一键合入论文多卡横评大表！
+* **自动回传与开源社区共建**：约 3–5 分钟跑完五档（$D=64\dots 320$）后，自动弹出 `results_out/` 文件夹，内含一份直观的**中文对比战报 `性能测试报告_<显卡名>.md`** 以及一个仅约 40 KB 的 **`回传结果包_<显卡名>_<时间>.zip`**。
+  * **朋友私发**：直接把该 `.zip` 微信/QQ 发回，放入 [`benchmarks/friend_returns/`](benchmarks/friend_returns/) 执行 `python benchmarks/summarize_4gpu_matrix.py` 即可自动合入多卡总表；
+  * **GitHub 社区提交**：任何感兴趣的开发者均可直接通过仓库内置的 [**提交显卡跑分结果 Issue 表单**](../../issues/new?template=gpu_benchmark_submission.yml) 拖入该 ~40 KB `.zip` 参与多卡缓存相变天梯共建！

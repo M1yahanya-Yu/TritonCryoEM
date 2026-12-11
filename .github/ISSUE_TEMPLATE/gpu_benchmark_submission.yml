@@ -1,0 +1,54 @@
+name: "🚀 Submit GPU Benchmark Result / 提交显卡跨平台跑分结果"
+description: "Upload your ~40 KB result zip from the 1-Click Benchmark Kit (RTX 40/50-series, RX 7000/9000, Workstation/Datacenter GPUs) to join the open leaderboard!"
+title: "[GPU Benchmark] <GPU Model, e.g. RTX 5070 Ti / RTX 4080>"
+labels: ["benchmark-submission"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for contributing hardware Roofline & Cryo-EM E-M benchmark telemetry to **TritonCryoEM**!
+        感谢协助 **TritonCryoEM** 采集不同微架构（片上 L2 / Infinity Cache 容量相变与实测功耗）的科研算子基准数据！
+
+        1. Download **`TritonCryoEM_Friend_Bench_v0.1.0.zip`** from [Releases](../../releases/latest) (or clone `friend_benchmark_kit/`).
+        2. Run **`一键测试显卡性能_Windows.bat`** (Windows) or **`bash run_friend_benchmark.sh`** (Linux / WSL2).
+        3. Drag and drop the generated **`results_out/回传结果包_<GPU>_<TIMESTAMP>.zip`** (~40 KB) below!
+
+  - type: input
+    id: gpu_model
+    attributes:
+      label: "Exact GPU Model & Board Variant / 显卡具体型号（如公版或非公超频型号）"
+      description: "e.g., NVIDIA GeForce RTX 5070 Ti (MSI Gaming Trio OC 300W) or RTX 4080 Founders Edition"
+      placeholder: "RTX 5070 Ti / RTX 4080 / RTX 5070 / RX 9070 XT ..."
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os_env
+    attributes:
+      label: "Operating System / 运行环境"
+      options:
+        - "Windows 11 (Native CUDA)"
+        - "Windows 10 (Native CUDA)"
+        - "Linux (Native Ubuntu / Debian / Arch)"
+        - "Windows WSL2 (Ubuntu CUDA / ROCm)"
+        - "Cloud / Container (AutoDL / RunPod / Colab)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: result_zip
+    attributes:
+      label: "Upload Result Zip (~40 KB) / 拖入生成的 `回传结果包_*.zip` 文件"
+      description: "Drag and drop `results_out/回传结果包_<GPU>_<TIMESTAMP>.zip` into this box (contains SHA-256 verified JSONs & power/clock telemetry)."
+      placeholder: "Drag & drop your .zip file here..."
+    validations:
+      required: true
+
+  - type: input
+    id: credit
+    attributes:
+      label: "Optional Acknowledgment Name / 致谢署名（可选）"
+      description: "How you would like to be credited in the Community Contributors table (GitHub handle or name)."
+      placeholder: "@your-github-handle"
+    validations:
+      required: false

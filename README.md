@@ -143,6 +143,21 @@ python benchmarks/generate_paper_figures.py
 
 ---
 
+## Community Multi-GPU Benchmark Call (1-Click Portable Kit)
+
+We are mapping how **on-chip last-level cache capacity (`4 MiB` $\to$ `32 MiB` $\to$ `48 MiB` $\to$ `64+ MiB` L2 / Infinity Cache)** and memory subsystem bandwidth (`GDDR6` / `GDDR6X` / `GDDR7` / `HBM`) govern 3D Fourier slice projection and CSR brick-gather backprojection across consumer and workstation GPUs (e.g., **RTX 4070 Ti SUPER, RTX 4080 / 4080 SUPER, RTX 5070, RTX 5070 Ti, RTX 5080, RTX 4090, RX 7900 XTX, RX 9070 / 9070 XT**).
+
+Anyone can run the SHA-256 referee-locked 5-box suite ($D \in \{64, 128, 192, 256, 320\}$) in **~2–4 minutes with zero C++ toolchain or environment pollution**:
+
+1. **Download [`TritonCryoEM_Friend_Bench_v0.1.0.zip`](TritonCryoEM_Friend_Bench_v0.1.0.zip)** (also attached on the [`v0.1.0` Release](../../releases/tag/v0.1.0) page, or use [`friend_benchmark_kit/`](friend_benchmark_kit/)) and extract it anywhere.
+2. **One-Click Launch**:
+   * **Windows 10/11**: Double-click **`一键测试显卡性能_Windows.bat`** (reuses your existing GPU PyTorch+Triton if present; otherwise auto-bootstraps a self-contained `.bench_venv` with `cu128` Blackwell support inside the folder — **zero Visual Studio / CUDA Toolkit required, zero global changes**).
+   * **Linux / WSL2 / Cloud**: Run `bash run_friend_benchmark.sh`.
+3. **Submit Your ~40 KB Result Bundle**:
+   Open a [**GPU Benchmark Submission Issue**](../../issues/new?template=gpu_benchmark_submission.yml) and drag-and-drop the generated `results_out/回传结果包_<GPU>_<TIMESTAMP>.zip`! Maintainers can ingest all community zips in one command via `python benchmarks/summarize_4gpu_matrix.py --friend-zips <dir>/*.zip`.
+
+---
+
 ## Repository Structure
 
 ```text

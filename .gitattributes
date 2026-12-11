@@ -1,0 +1,23 @@
+# Enforce consistent LF line endings across Windows, Linux, and macOS clones
+# so SHA-256 locked files (cryo_bench_harness.py, SPEC.md, 01_probe_roofline.py)
+# and bash scripts (*.sh) remain byte-identical on every OS!
+*.py   text eol=lf
+*.md   text eol=lf
+*.json text eol=lf
+*.toml text eol=lf
+*.cff  text eol=lf
+*.yml  text eol=lf
+*.yaml text eol=lf
+*.sh   text eol=lf
+*.cxc  text eol=lf
+LICENSE text eol=lf
+
+# Windows batch & PowerShell scripts use CRLF
+*.bat  text eol=crlf
+*.ps1  text eol=crlf
+
+# Binary assets
+*.png  binary
+*.pdf  binary
+*.zip  binary
+*.gz   binary
