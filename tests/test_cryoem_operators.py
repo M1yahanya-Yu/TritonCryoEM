@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import math
+from unittest.mock import Mock
+
 import torch
 import pytest
 
@@ -112,6 +114,62 @@ def test_cuda_and_hip_autotune_contract(monkeypatch):
     hip_cfgs = tck.make_autotune_configs("estep")
     waves = {c.kwargs.get("waves_per_eu") for c in hip_cfgs}
     assert {1, 2, 4}.issubset(waves)
+
+
+@pytest.mark.parametrize("arch, processors, n, m, k, expected_split", [
+    ("cuda:sm_89", 76, 1024, 64, 31000, False),  # RTX 4080, 128 tiles
+    ("hip:gfx1201", 32, 1024, 64, 31000, False),  # RX 9070 XT
+    ("cuda:sm_89", 76, 16 * 75, 32, 257, True),
+    ("cuda:sm_89", 76, 16 * 75 + 1, 32, 257, False),  # Partial final tile
+    ("cuda:sm_89", 76, 16, 32, 256, False),
+    ("hip:gfx1201", 32, 16 * 63, 32, 257, True),
+    ("hip:gfx1201", 32, 16 * 64, 32, 257, False),
+    ("cuda:sm_120", 170, 16 * 170, 32, 257, True),
+])
+def test_estep_split_dispatch(monkeypatch, arch, processors, n, m, k, expected_split):
+    device = torch.device("cuda:0")  # PyTorch also uses 'cuda' for HIP devices
+    monkeypatch.setitem(tck._target_cache, ("cuda", 0), arch)
+    monkeypatch.setitem(tck._estep_sms_v2, ("cuda", 0), processors)
+    monkeypatch.setattr(tck, "IS_HIP", arch.startswith("hip:"))
+    assert tck._estep_use_split_v2(n, m, k, device) is expected_split
+
+
+@pytest.mark.parametrize("arch, n, d, shifted, interpolation, use_v1", [
+    ("cuda:sm_89", 1024, 320, False, "linear", True),
+    ("cuda:sm_89", 1025, 320, False, "linear", False),
+    ("cuda:sm_120", 1024, 320, False, "linear", True),
+    ("cuda:sm_120", 1024, 322, False, "linear", False),
+    ("cuda:sm_75", 1024, 128, False, "linear", True),
+    ("cuda:sm_75", 1024, 192, False, "linear", False),
+    ("cuda:sm_90", 1024, 128, False, "linear", False),
+    ("hip:gfx1201", 1024, 128, False, "linear", False),
+    ("cuda:sm_89", 1024, 128, True, "linear", False),
+    ("cuda:sm_89", 1024, 128, False, "cubic", False),
+])
+def test_public_mstep_dispatch(monkeypatch, arch, n, d, shifted, interpolation, use_v1):
+    # Use shape-only tensors to exercise the public dispatcher without GPU allocations.
+    particles = torch.empty(n, d, d // 2 + 1, device="meta", dtype=torch.complex64)
+    rotations = torch.empty(n, 3, 3, device="meta")
+    ctf = torch.empty(n, 9, device="meta")
+    weights = torch.empty(n, device="meta")
+    shifts = torch.empty(n, 2, device="meta") if shifted else None
+    monkeypatch.setattr(tck, "IS_HIP", arch.startswith("hip:"))
+    monkeypatch.setattr(tck, "_box", lambda tensor, name, volume: tensor.shape[1])
+    monkeypatch.setattr(tck, "_target_key", lambda device: arch)
+    v1, v2 = Mock(), Mock()
+    monkeypatch.setattr(tck, "triton_mstep_backproject_v1", v1)
+    monkeypatch.setattr(tck, "triton_mstep_backproject_v2", v2)
+    common = dict(particle_weights=weights, fourier_radius_cutoff=d // 2 - 2)
+    options = dict(shifts=shifts, interpolation=interpolation)
+    result = tce.triton_mstep_backproject(particles, rotations, ctf, **common, **options)
+    if use_v1:
+        v1.assert_called_once_with(particles, rotations, ctf, **common)
+        v2.assert_not_called()
+        assert result is v1.return_value
+    else:
+        v2.assert_called_once_with(particles, rotations, ctf, **common, **options)
+        v1.assert_not_called()
+        assert result is v2.return_value
 
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="GPU required for Triton execution tests")

@@ -22,7 +22,7 @@ While existing cryo-EM Fourier projection libraries such as [`warpem/torch-proje
 
 1. **Cross-Stage Stream & Register Fusion (`triton_estep_pose_search`)**:
    Fuses 2D Morton-ordered 3D Fourier slice extraction (with exact Friedel conjugation on $k'_x < 0$), optional 2D in-plane phase shifts (`HAS_SHIFTS`), hoisted 8-coefficient algebraic 2D astigmatic CTF evaluation, and Hermitian-weighted $L_2$ log-likelihood reduction directly into `[N, M]` score matrices — reducing $D=320$ ($N=1024, M=64$) working VRAM from **`25.16 GiB` (OOM on 16 GiB GPUs) to `486 MiB` (`-98.1%`)** and accelerating E-step throughput by **34.8×–40.1×** over `torch-projectors` on the same NVIDIA Tesla T4 GPU.
-2. **Lock-Free CSR Plane-to-Brick Gather Backprojection (`triton_mstep_backproject`)**:
+2. **Lock-Free CSR Plane-to-Brick Gather Backprojection (`triton_mstep_backproject_v2`)**:
    Replaces heavily serialized DC spherical-core `tl.atomic_add` scatter writes with an $O(N \cdot D^2)$ two-axis plane-to-brick Compressed Sparse Row (CSR) Gather backprojector plus exact $k_x = 0$ & Nyquist Hermitian symmetrization — delivering a **10.1×–10.5× M-step speedup** over atomic Scatter on AMD Radeon RX 9070 XT and **2.43×–3.30×** over CUDA C++ `torch-projectors` on Tesla T4 ($D=192\dots 320$).
 3. **Zero-Edit ROCm & CUDA Hardware Portability**:
    Dynamically adapts `@triton.autotune` configurations via `IS_HIP = (torch.version.hip is not None)` — searching `waves_per_eu in {1, 2, 4}` on AMD RDNA 4 (`gfx1201`, Wave32, **64 MiB Infinity Cache**) to prevent VGPR spills while strictly omitting `waves_per_eu` and searching `num_stages in {1, 2}` on NVIDIA CUDA (`sm_75` Turing through `sm_89` / `sm_120`).
@@ -128,6 +128,12 @@ reconstructed_map = wiener_reconstruct_3d(G_num, G_den, regularization=1.0)
 ---
 
 ## Reproducing Benchmarks & Tests
+
+The default E-step uses V2. On Ada (`sm_89`), it selects direct reduction once the score grid at the largest tile size covers all SMs. At `N=1024, M=64`, that gives 128 tiles for the RTX 4080's 76 SMs. Smaller grids can still use Split-K when there are more than 256 active frequencies.
+
+For linear backprojection with `shifts=None` and up to 1,024 particles, the default M-step selects V1 scatter on `sm_89` and `sm_120` for boxes up to 320, and on `sm_75` for boxes up to 128. All other cases use V2. To choose an implementation explicitly, call `triton_mstep_backproject_v1` or `triton_mstep_backproject_v2`.
+
+Run `python benchmarks/benchmark_dispatch.py --box 192` on a CUDA or ROCm GPU to compare both E-step reductions and the default, V1 and V2 M-steps on identical inputs. The report includes per-path latencies and relative numerical errors.
 
 ```bash
 # 1. Run pytest unit verification suite (adjointness < 1e-5, chirality, kx=0 Hermitian, shifts, cubic, CUDA config audit)

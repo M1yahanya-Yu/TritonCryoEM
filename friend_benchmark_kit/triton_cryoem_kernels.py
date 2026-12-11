@@ -870,7 +870,11 @@ def _estep_use_split_v2(N, M, K, device):
     if key not in _estep_sms_v2:
         _estep_sms_v2[key] = torch.cuda.get_device_properties(device).multi_processor_count
     score_tiles = triton.cdiv(N, 16) * triton.cdiv(M, 32)
-    return K > 256 and score_tiles < 2 * _estep_sms_v2[key]
+    # On Ada the 1024 x 64 score grid already has 128 direct CTAs at
+    # the largest tile size. Prefer register accumulation from one wave
+    # onward there; retain the two-wave crossover on other targets.
+    waves = 1 if _target_key(device) == "cuda:sm_89" else 2
+    return K > 256 and score_tiles < waves * _estep_sms_v2[key]
 
 
 def _estep_split_configs_v2():
@@ -1472,7 +1476,35 @@ def _backproject_cubic_v2(particles, rotations, coeff, weights, r, shifts):
     return num, den
 
 
-# Frozen public signatures now select V2. Explicit V1 names remain available.
 triton_project = triton_project_v2
 triton_estep_pose_search = triton_estep_pose_search_v2
-triton_mstep_backproject = triton_mstep_backproject_v2
+
+
+def _prefer_mstep_scatter(target, N, D):
+    # The cross-GPU matrix uses N=1024. Larger batches can increase atomic
+    # contention. On T4 the gather catches up as the box size increases.
+    if N > 1024:
+        return False
+    if target == "cuda:sm_75":
+        return D <= 128
+    return target in ("cuda:sm_89", "cuda:sm_120") and D <= 320
+
+
+def triton_mstep_backproject(particles: torch.Tensor, rotations: torch.Tensor,
+                             ctf_params: torch.Tensor | None = None, *,
+                             particle_weights: torch.Tensor | None = None,
+                             fourier_radius_cutoff: float | None = None,
+                             shifts: torch.Tensor | None = None,
+                             interpolation: str = "linear") -> tuple[torch.Tensor, torch.Tensor]:
+    """Choose scatter or gather for the input device and supported options."""
+    if (not IS_HIP and shifts is None
+            and isinstance(interpolation, str) and interpolation == "linear"):
+        D = _box(particles, "particles", False)
+        if _prefer_mstep_scatter(_target_key(particles.device), particles.shape[0], D):
+            return triton_mstep_backproject_v1(
+                particles, rotations, ctf_params, particle_weights=particle_weights,
+                fourier_radius_cutoff=fourier_radius_cutoff)
+    return triton_mstep_backproject_v2(
+        particles, rotations, ctf_params, particle_weights=particle_weights,
+        fourier_radius_cutoff=fourier_radius_cutoff, shifts=shifts,
+        interpolation=interpolation)
