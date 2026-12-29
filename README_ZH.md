@@ -12,11 +12,11 @@
 
 **纯 Python、免编译 C++ 的单颗粒冷冻电镜 GPU 算子库与端到端重构框架，原生支持 AMD ROCm、NVIDIA CUDA、Intel XPU 与 Apple Silicon Metal。**
 
-在 **≤ 4.1 GiB 显存**内完成 80S 核糖体全盲重构（**3.12 Å**，RX 9070 XT 48 分钟 / RTX 5090 21 分钟）、A 类 GPCR 膜蛋白（**3.58 Å**，34.5 分钟）与 52 kDa 链霉亲和素未居中全盲重构（**2.65 Å**，端到端 17 分钟，无先验发现 D2 对称性）；提供 RELION 3.0–5 桥接、严格伴随 PyTorch 自动微分以及标准化 AI Agent JSON 接口（**`pass@1` 提升 2.88×，API 成本降低 55.3%**）。
+在 **≤ 4.1 GiB 显存**内完成 80S 核糖体全盲重构（**3.12 Å**，RX 9070 XT 48 分钟 / RTX 5090 21 分钟）、A 类 GPCR 膜蛋白（**3.58 Å**，34.5 分钟）与 52 kDa 链霉亲和素未居中全盲重构（**2.65 Å**，端到端 17 分钟，无先验发现 `D2` 对称性）；提供 RELION 3.0–5 桥接、跨四厂商严格伴随 PyTorch 自动微分与标准化 AI Agent JSON 接口（CryoAgentBench-8 上 **`pass@1` 提升 2.88×，API 成本降低 55.3%**）。
 
 https://github.com/user-attachments/assets/9119e98e-e77c-4317-9235-103c42c84886
 
-<sub><em>89 秒原理动画：分块寄存器 E 步（25.16 GiB → 486 MiB）与无原子锁 4³ 砖块 CSR M 步（RX 9070 XT 上提速 10×）。</em></sub>
+<sub><em>89 秒原理动画：分块寄存器 E 步（25.16 GiB → 486 MiB）与无原子锁 4³ 砖块 CSR M 步（RX 9070 XT 上较原子散射 V1 提速 10×）。</em></sub>
 
 ---
 
@@ -57,16 +57,16 @@ triton-cryoem-agent evaluate --half1 out/half1.mrc --half2 out/half2.mrc        
 
 ---
 
-## 核心实验结果（`v0.2.3`）
+## 核心实验结果
 
 | 实验项 | 配置与设定 | 耗时与峰值显存 | 关键结果 | 复现 / 文档 |
 |---|---|---|---:|---|
 | **80S 核糖体**（`EMPIAR-10028`） | 9.3 万颗粒，`C1`，白噪声全盲，单卡 RX 9070 XT | `47m 53s` · `4.08 GiB` | **3.12 Å**（刚体 `3J79+3J7A` `CC_mask 0.663`） | [docs/EMPIAR_10028_ZH.md](docs/EMPIAR_10028_ZH.md) |
 | **A 类 GPCR 膜蛋白**（`EMPIAR-10786`） | 6.0 万颗粒，`C1`，秩 5 胶束扣除 `Π_n`，HTTP 流式 | `34m 33s`* · `3.77 GiB` | **3.58 Å**（与 `EMD-24572` `CC_mask 0.848`） | [docs/EMPIAR_10786_ZH.md](docs/EMPIAR_10786_ZH.md) |
-| **52 kDa 链霉亲和素**（`EMPIAR-10335`） | 1.1 万未居中原图颗粒（`47.9% > ±10 px`），全盲 Stage 0B→P3，10 群无先验发现 `D2`（`≤ 6.0 Å`） | `17m 06s`† · `2.34 GiB` | **2.65 Å**（刚体 `6J6K CC_mask 0.807`，`FSC_0.5 2.93 Å`） | [验证图](figures/v020/fig_v023_10335_blind_pdb_validation.png) · [P1–P3 文档](docs/EMPIAR_10335_ZH.md) |
-| **三平台 80S 跨厂商复现** | 同一份代码、0 内核改动：`9070 XT` / `5090` / `780M+CPU` | `48m` / `21m` / `12.7h` | **极差 0.010 Å**（`3.119–3.129 Å`） | [预印本 Fig. 6](paper/TritonCryoEM_v023_Preprint.pdf) |
-| **精确伴随可微算子**（`autograd.py`） | RTX 4090（`D=128, N=512`），65° 缺锥与去胶束 3DVA | `4.27 ms` · `220 MiB` | **CC 0.909 → 0.970** · **3DVA \|r\| 0.407 → 1.000** | [预印本 Fig. 7](paper/TritonCryoEM_v023_Preprint.pdf) |
-| **AI Agent 接口评测**（`CryoAgentBench-8`） | 4 个开源模型 × `K=3`（192 次配对运行） | 提速 `1.68×` · 成本 `−55.3%` | **`pass@1`: 25% → 71.9%**（操作类 `95%`） | [预印本 Fig. 8](paper/TritonCryoEM_v023_Preprint.pdf) |
+| **52 kDa 链霉亲和素**（`EMPIAR-10335`） | 1.1 万未居中原图颗粒（`47.9% > ±10 px`），Stage 0B→P3，10 群无先验发现 `D2`（`≤ 6.0 Å`） | `17m 06s`† · `2.34 GiB` | **2.65 Å**（刚体 `6J6K CC_mask 0.807`，`FSC_0.5 2.93 Å`） | [验证图](figures/v020/fig_v023_10335_blind_pdb_validation.png) · [P1–P3 文档](docs/EMPIAR_10335_ZH.md) |
+| **三平台 80S 跨厂商复现** | 同一归档代码、0 内核改动：`9070 XT` / `5090` / `780M+CPU` | `48m` / `21m` / `12.7h` | **极差 0.010 Å**（`3.119–3.129 Å`） | [预印本 Fig. 6](paper/TritonCryoEM_v023_Preprint.pdf) |
+| **精确伴随可微算子**（`autograd.py`） | ROCm / CUDA / XPU / Metal；RTX 4090（`D=128, N=512`），65° 缺锥与去胶束 3DVA | `4.27 ms` · `220 MiB` | **CC 0.909 → 0.970** · **3DVA \|r\| 0.407 → 1.000** | [预印本 Fig. 7](paper/TritonCryoEM_v023_Preprint.pdf) |
+| **AI Agent 接口评测**（`CryoAgentBench-8`） | 4 个开源模型 × `K=3`（192 次配对运行，裸跑 vs. 工具辅助） | 提速 `1.68×` · 成本 `−55.3%` | **`pass@1`: 25.0% → 71.9%**（操作类 `95%`） | [预印本 Fig. 8](paper/TritonCryoEM_v023_Preprint.pdf) |
 
 <sub>*纯计算耗时（含 Stage 0 + Phase 1 交接共 `35m 01s`）。†单卡 RX 9070 XT 端到端纯计算耗时（`Stage 0A+0B 141s`、`P1 C1 229s`、`P2 C1 6 Å 对称筛选 318s`、`P2 D2 258s`、`P3 80s`；零 STAR 平移/位姿/参考图/对称先验；128 次相位随机化 `FSC_true = 2.653 Å`，`MC95 [2.650, 2.655] Å`）；`v0.2.3` 归档的 `4 px` 合成平移扰动 P1–P3 复现流程（`2.64 Å`、`7m 29s`、`1.96 GiB`）仍保留在 [docs/EMPIAR_10335_ZH.md](docs/EMPIAR_10335_ZH.md)，极坐标谐波 Stage 0B 模块计划随下一版本发布。可微算子与 Agent 评测均为受控合成基准。重构密度图、半图与官方 wwPDB OneDep 报告归档于 Zenodo [`10.5281/zenodo.25140511`](https://doi.org/10.5281/zenodo.25140511)。完整 8 卡算子矩阵、wwPDB 质检表与原生 $1024^3$ 扩展测试见 [docs/V023_BENCHMARKS_AND_API_ZH.md](docs/V023_BENCHMARKS_AND_API_ZH.md) · [docs/BENCHMARK_REPORT_ZH.md](docs/BENCHMARK_REPORT_ZH.md) · [MULTI_GPU_MATRIX.md](benchmarks/results/MULTI_GPU_MATRIX.md)。</sub>
 
@@ -88,10 +88,10 @@ triton-cryoem-agent evaluate --half1 out/half1.mrc --half2 out/half2.mrc        
 
 ## 核心能力
 
-- **底层 GPU 算子（`triton_cryoem/kernels.py`、`metal/`）**：紧凑切片分块 E 步彻底消除 `[N, M, D, H]` 4D 缓冲（$D=320$ 时 **25.16 GiB → 486 MiB**，单张 16 GB 显卡即可原生运行 **$1024^3$**）；无原子锁 $4^3$ 砖块 CSR 聚集 M 步消除原点写竞争（RX 9070 XT 提速 **10×**）。[活跃算子数学说明](docs/V023_ACTIVE_OPERATORS_ZH.md) · [完整 Python API](docs/V023_BENCHMARKS_AND_API_ZH.md)
-- **RELION 3.0–5 桥接（`triton-cryoem-relion`）**：直接读写 RELION STAR 光学组与欧拉角，支持 6 种 GUI *External* 模式（`class2d`、`abinitio`、`global`、`refine`、`blind`、`reconstruct`）及官方 `RELION_EXTERNAL_RECONSTRUCT_EXECUTABLE` 钩子，跨 ROCm / CUDA / MPS / CPU 运行。[RELION 桥接文档](docs/RELION_BRIDGE_ZH.md)
-- **精确伴随 PyTorch 自动微分（`triton_cryoem/autograd.py`）**：提供可微投影、反投影（CSR FP32 / Op-8 FP64 / 三次插值）、立方对称折叠及 Friedel 实数秩 5 胶束扣除（`micelle_deflate_residual`），严格处理半谱 Parseval 度量权重（`gradcheck` 全过，伴随误差 $\le 8.25\times 10^{-9}$）。[可微开发技能](skills/differentiable-cryoem/SKILL.md)
-- **AI Agent 标准化 JSON 接口（`triton-cryoem-agent`）**：确定性纯 JSON CLI，独立 wheel 内置完整 6 工具 Schema，覆盖半集物理切片防泄漏、半图/掩膜网格校验、干跑预检与 Chen 2013 金标准 FSC 评估。[AGENTS.md](AGENTS.md) · [tools_schema.json](agent_kit/tools_schema.json)
+- **底层 GPU 算子（`triton_cryoem/kernels.py`、`metal/`）**：紧凑切片分块 E 步去掉了 `[N, M, D, H]` 4D 缓冲（$D=320$ 时 **25.16 GiB → 486 MiB**，单张 16 GB 显卡即可原生运行 **$1024^3$**）；无原子锁 $4^3$ 砖块 CSR 聚集 M 步消除了原点写竞争（RX 9070 XT 上较原子散射 `V1` 提速 **10×**）。直接与分解 M 步相位表均在整数频格上按盒长周期归约大平移，偶数盒分数平移会显式恢复 `0` 与 `D/2` 列的 rFFT 厄米边界对称性。[活跃算子数学说明](docs/V023_ACTIVE_OPERATORS_ZH.md) · [完整 Python API](docs/V023_BENCHMARKS_AND_API_ZH.md)
+- **四厂商精确伴随可微算子（`triton_cryoem/autograd.py`、`micelle.py`）**：可微投影、反投影（CSR FP32 / Op-8 FP64 / 三次插值）、立方对称折叠与 Friedel 实数秩 5 胶束扣除（`micelle_deflate_residual`）已原生覆盖 **ROCm、CUDA、Intel XPU（`V2`）与 Apple Silicon Metal**。严格满足半谱 Parseval 度量权重（复双精度有限差分检验全部通过，离散伴随残差 $\le 8.25\times 10^{-9}$），支持大偏移周期归约下的解析平移梯度、XPU 插值几何与 FP64 累加解耦，以及带双精度保护与 Nyquist 奇偶校验的 `Π_n` 正交基构造。[可微开发技能](skills/differentiable-cryoem/SKILL.md)
+- **RELION 3.0–5 桥接（`triton-cryoem-relion`）**：直接读写 STAR 光学组与欧拉角，支持 6 种 GUI *External* 模式（`class2d`、`abinitio`、`global`、`refine`、`blind`、`reconstruct`），显式控制胶束开关（`--micelle on|off`），并兼容官方 `RELION_EXTERNAL_RECONSTRUCT_EXECUTABLE` 钩子，跨 ROCm / CUDA / MPS（显式 CPU FP64 归约）/ CPU 运行。[RELION 桥接文档](docs/RELION_BRIDGE_ZH.md)
+- **AI Agent 标准化 JSON 接口（`triton-cryoem-agent`）**：确定性纯 JSON CLI，独立 wheel 内置 6 工具 Schema，覆盖半集物理切片查重（含硬链接）、各向同性半图/掩膜网格校验、干跑预检与 Chen 2013 金标准 FSC；配套 `CryoAgentBench-8` 评测框架将上游截断与重构失败分开统计。[AGENTS.md](AGENTS.md) · [tools_schema.json](agent_kit/tools_schema.json)
 
 ### 最小调用示例
 
@@ -109,7 +109,7 @@ triton-cryoem-relion --in_parts Select/job001/particles.star \
 import torch
 from triton_cryoem.autograd import project_3d_to_2d, parseval_real_inner_2d
 
-# 用一个合成视图演示。使用 CUDA 或 ROCm 时将 device 改成 "cuda"。
+# 用一个合成视图演示。可按硬件将 device 设为 "cuda"（CUDA/ROCm）、"xpu" 或 "mps"。
 device = "cpu"
 v = torch.randn(16, 16, 16, device=device)
 volume_half_fft = torch.fft.rfftn(torch.fft.fftshift(v)).requires_grad_()
@@ -128,7 +128,7 @@ loss.backward()  # 自动反传严格 Parseval 加权梯度至 volume_half_fft
 
 ## 硬件支持与社区基准测试
 
-- **四大 GPU 厂商免 C++ 支持**：AMD `ROCm`（`Vega 20` / `RDNA 3` / `RDNA 4` / `CDNA`）、NVIDIA `CUDA`（`Turing`–`Blackwell`）、Intel `XPU`（[Arc B580](docs/INTEL_XPU.md)）与 Apple Silicon（[M2 Pro 原生 Metal 着色器，`MPS_FALLBACK=0`](docs/APPLE_SILICON.md)）。
+- **四大 GPU 厂商免 C++ 支持**：AMD `ROCm`（`Vega 20` / `RDNA 3` / `RDNA 4` / `CDNA`）、NVIDIA `CUDA`（`Turing`–`Blackwell`，含 Ada 直接 E 步与分卡 M 步调度）、Intel `XPU`（[Arc B580](docs/INTEL_XPU.md) 重构与 `V2` 自动微分）以及 Apple Silicon（[原生 Metal 着色器](docs/APPLE_SILICON.md)覆盖重构、自动微分与 MPS RELION 作业，`MPS_FALLBACK=0`），并提供跨 `cuda` / `xpu` / `mps` 复用的便携 `Q49` Phase 1 入口。
 - **3 分钟测你的显卡**：运行独立便携工具包 [friend_benchmark_kit/](friend_benchmark_kit/README.md)（`D = 64…320` 与伴随核验），欢迎通过 [GPU 成绩提交模板](../../issues/new?template=gpu_benchmark_submission.yml) 贡献实测数据。
 
 ---
@@ -157,20 +157,22 @@ loss.backward()  # 自动反传严格 Parseval 加权梯度至 volume_half_fft
 <details>
 <summary><strong>当前边界与局限性（研究原型）</strong></summary>
 
-- **单类（$K=1$）精选颗粒栈起步**：图 1–3 从已筛选颗粒栈开始，暂不包含运动校正、挑颗粒、CTF 估计、多类 `Class3D` 与多体精修（仍配合 RELION 或同类工具使用）。
+- **单类（$K=1$）精选颗粒栈起步**：基准实验均从已筛选颗粒栈开始，不包含运动校正、挑颗粒、CTF 估计、多类 `Class3D` 与多体精修（仍配合 RELION 或同类工具使用）。
 - **受控合成基准**：65° 缺锥 L-BFGS、去胶束 3DVA 与 `CryoAgentBench-8` 为具备精确真值的受控合成测试集。
-- **尚未与编译版 RELION 5 / cryoSPARC 直接比拼整流程耗时**：当前算子对照基线为分块 PyTorch + `warpem/torch-projectors`、原子散射 `V1` 及 `hipBLASLt`。
+- **尚未与编译版 RELION 5 / cryoSPARC 直接比拼整流程耗时**：算子速度对照基线为分块 PyTorch、`warpem/torch-projectors`（`v0.13.1`）、原子散射 `V1` 及 `hipBLASLt`。
 - **~50 kDa 原图盲测 Stage 0B 代码待随下版合入**：面向未居中原始 EMPIAR-10335 颗粒（`47.9% > ±10 px`，零 STAR 平移/位姿/参考图/对称先验）的完整 Stage 0A+0B → Phase 1–3 流程已在单卡 RX 9070 XT 上达到 **2.65 Å**（`17m 06s`、`2.34 GiB`，`≤ 6.0 Å` 无先验发现 `D2`，刚体 `6J6K CC_mask = 0.807`）。`v0.2.3` 归档预印本与 `repro10335` 脚本保留 `4 px` 扰动 P1–P3 复现口径（`2.64 Å`、`7m 29s`），极坐标谐波 Stage 0B 模块与通用对称性筛选入口将在下一版本正式打包发布。
-- **待补全流程基线**：Apple Metal 与 Intel XPU 已验证五档算子、RELION 合成任务及 EMPIAR-10335 Phase 1，完整 80S 端到端耗时、多卡实测加速比（49 项测试通过）及核显 780M 在 L4 的驱动重置边界有待后续补齐。
+- **待补全流程基线**：Apple Metal 与 Intel XPU 已验证五档算子、可微自动微分、RELION 合成任务及 EMPIAR-10335 Phase 1；两平台上的完整 80S 端到端耗时、多卡实测加速比（49 项单测通过）以及核显 780M 在 L4 的驱动重置边界有待后续补齐。
 
 </details>
 
 <details>
-<summary><strong>近期 <code>v0.2.x</code> 补丁（<code>PR #1</code>–<code>#12</code>）、测试命令与仓库结构</strong></summary>
+<summary><strong>维护更新汇总（<code>PR #1</code>–<code>#26</code>）、测试命令与仓库结构</strong></summary>
 
-- **已合入补丁（`PR #1`–`#12`）**：Apple Silicon 原生 Metal 后端（`#4`）、Intel Arc B580 XPU 支持（`#3`）、跨 `mps`/`xpu`/`cuda` 统一便携 Phase 1 运行器（`#11`）、偶数盒分数平移 rFFT 厄米边界修复（`#6`）、半集独立径向预居中（`#9`）、双进程测试隔离（`#10`），以及半集物理切片防泄漏、半图网格校验与独立 wheel Agent Schema 打包（`#12`）。详见 [docs/PATCHES_V02X_ZH.md](docs/PATCHES_V02X_ZH.md) · [docs/ROADMAP_ZH.md](docs/ROADMAP_ZH.md)。
+- **跨厂商后端与调度（`#1`、`#3`、`#4`、`#5`、`#11`、`#20`、`#21`）**：Apple Silicon 原生 Metal 着色器 + MPS 自动微分与 RELION 桥接；Intel Arc B580 XPU 算子 + `V2` 自动微分；跨 `mps`/`xpu`/`cuda` 共享的便携 `Q49` Phase 1；Ada 直接 E 步与分卡 M 步调度；小尺寸 CPU GEMM 清理。
+- **数值与数学不变量加固（`#6`、`#23`、`#24`、`#25`、`#26`）**：偶数盒分数平移 rFFT 厄米边界恢复；直接/分解 M 步及可微平移相位的盒长周期归约；`Π_n` 胶束基双精度保护、Nyquist 奇偶校验与 MPS 宿主双精度中转。
+- **RELION、Agent 接口与测试隔离（`#2`、`#7`–`#10`、`#12`、`#15`–`#19`、`#22`）**：显式 `--micelle on|off` 胶束开关；半集物理切片防泄漏、半图网格校验与独立 wheel Schema 打包；可选径向预居中、固定预算平移分配与双起点试探器；双进程测试隔离；CryoAgentBench 截断与失败分离及基准约定校准。详见 [docs/PATCHES_V02X_ZH.md](docs/PATCHES_V02X_ZH.md) · [docs/ROADMAP_ZH.md](docs/ROADMAP_ZH.md)。
 - **运行测试集**：`python benchmarks/scripts/run_tests.py -v`（双进程隔离盲测审计钩子；加 `--interpreter-only` 可运行 CPU Triton 解释器验证）。
-- **核心目录**：`triton_cryoem/`（Triton/Metal 内核、自动微分、RELION 桥接、Agent API） · `docs/`（复现教程、完整基准/API 归档、算子推导） · `paper/`（预印本 PDF 与 LaTeX） · `benchmarks/`（EMPIAR 管线与 8 卡遥测） · `agent_kit/` 与 `skills/`（JSON Schema 与智能体技能）。
+- **核心目录**：`triton_cryoem/`（Triton/Metal 内核、自动微分、胶束扣除、RELION 桥接、Agent API） · `docs/`（复现教程、完整基准/API 归档、算子推导） · `paper/`（预印本 PDF 与 LaTeX） · `benchmarks/`（EMPIAR 管线与 8 卡遥测） · `agent_kit/` 与 `skills/`（JSON Schema 与智能体技能）。
 
 </details>
 

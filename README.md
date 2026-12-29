@@ -12,11 +12,11 @@
 
 **Pure-Python, zero-C++ GPU operators and end-to-end single-particle cryo-EM reconstruction across AMD ROCm, NVIDIA CUDA, Intel XPU, and Apple Silicon Metal.**
 
-Reconstructs de novo 80S ribosome (**3.12 Å**, 48 min on RX 9070 XT / 21 min on RTX 5090), Class A GPCR (**3.58 Å**, 34.5 min), and 52 kDa streptavidin from raw uncentered particles (**2.65 Å**, 17 min end-to-end, unbiased D2 discovery) in **≤ 4.1 GiB VRAM**, with native RELION 3.0–5 integration, exact-adjoint PyTorch autograd, and a verified JSON AI-agent interface (**2.88× pass@1, −55.3% API cost**).
+Reconstructs de novo 80S ribosome (**3.12 Å**, 48 min on RX 9070 XT / 21 min on RTX 5090), Class A GPCR (**3.58 Å**, 34.5 min), and 52 kDa streptavidin from raw uncentered particles (**2.65 Å**, 17 min end-to-end, unbiased `D2` discovery) in **≤ 4.1 GiB VRAM**, with native RELION 3.0–5 integration, 4-vendor exact-adjoint PyTorch autograd, and a verified JSON AI-agent interface (**2.88× pass@1, −55.3% API cost** on CryoAgentBench-8).
 
 https://github.com/user-attachments/assets/9119e98e-e77c-4317-9235-103c42c84886
 
-<sub><em>89-second explainer: tiled register E-step (25.16 GiB → 486 MiB) and lock-free 4³ brick-CSR M-step (10× faster on RX 9070 XT).</em></sub>
+<sub><em>89-second explainer: tiled register E-step (25.16 GiB → 486 MiB) and lock-free 4³ brick-CSR M-step (10× faster vs. atomic-scatter V1 on RX 9070 XT).</em></sub>
 
 ---
 
@@ -57,16 +57,16 @@ triton-cryoem-agent evaluate --half1 out/half1.mrc --half2 out/half2.mrc        
 
 ---
 
-## Headline Results (`v0.2.3`)
+## Headline Results
 
 | Benchmark | Setup | Runtime & Peak VRAM | Key Result | Repro / Doc |
 |---|---|---|---:|---|
 | **80S Ribosome** (`EMPIAR-10028`) | 93k ptcls, `C1`, zero-prior white noise, 1× RX 9070 XT | `47m 53s` · `4.08 GiB` | **3.12 Å** (`CC_mask 0.663` rigid `3J79+3J7A`) | [docs/EMPIAR_10028.md](docs/EMPIAR_10028.md) |
 | **Class A GPCR** (`EMPIAR-10786`) | 60k ptcls, `C1`, Rank-5 micelle `Π_n`, HTTP streamed | `34m 33s`* · `3.77 GiB` | **3.58 Å** (`CC_mask 0.848` vs `EMD-24572`) | [docs/EMPIAR_10786.md](docs/EMPIAR_10786.md) |
-| **Streptavidin 52 kDa** (`EMPIAR-10335`) | 11k raw uncentered ptcls (`47.9% > ±10 px`), zero-prior Stage 0B→P3, unbiased 10-group `D2` (`≤ 6.0 Å`) | `17m 06s`† · `2.34 GiB` | **2.65 Å** (`6J6K CC_mask 0.807`, `FSC_0.5 2.93 Å`) | [Fig.](figures/v020/fig_v023_10335_blind_pdb_validation.png) · [P1–P3 doc](docs/EMPIAR_10335.md) |
-| **3-Platform 80S Replication** | Same code, 0 kernel edits: `9070 XT` / `RTX 5090` / `780M+CPU` | `48m` / `21m` / `12.7h` | **0.010 Å spread** (`3.119–3.129 Å`) | [Preprint Fig. 6](paper/TritonCryoEM_v023_Preprint.pdf) |
-| **Exact-Adjoint Autograd** (`autograd.py`) | RTX 4090 (`D=128, N=512`), 65° missing cone & micelle 3DVA | `4.27 ms` · `220 MiB` | **CC 0.909 → 0.970** · **3DVA \|r\| 0.407 → 1.000** | [Preprint Fig. 7](paper/TritonCryoEM_v023_Preprint.pdf) |
-| **AI-Agent Interface** (`CryoAgentBench-8`) | 4 open-weight models × `K=3` (192 paired runs) | `1.68×` faster · `−55.3%` cost | **pass@1: 25% → 71.9%** (`95%` on ops) | [Preprint Fig. 8](paper/TritonCryoEM_v023_Preprint.pdf) |
+| **Streptavidin 52 kDa** (`EMPIAR-10335`) | 11k raw uncentered ptcls (`47.9% > ±10 px`), Stage 0B→P3, unbiased 10-group `D2` (`≤ 6.0 Å`) | `17m 06s`† · `2.34 GiB` | **2.65 Å** (`6J6K CC_mask 0.807`, `FSC_0.5 2.93 Å`) | [Fig.](figures/v020/fig_v023_10335_blind_pdb_validation.png) · [P1–P3 doc](docs/EMPIAR_10335.md) |
+| **3-Platform 80S Replication** | Identical release code, 0 kernel edits: `9070 XT` / `RTX 5090` / `780M+CPU` | `48m` / `21m` / `12.7h` | **0.010 Å spread** (`3.119–3.129 Å`) | [Preprint Fig. 6](paper/TritonCryoEM_v023_Preprint.pdf) |
+| **Exact-Adjoint Autograd** (`autograd.py`) | ROCm / CUDA / XPU / Metal; RTX 4090 (`D=128, N=512`), 65° missing cone & micelle 3DVA | `4.27 ms` · `220 MiB` | **CC 0.909 → 0.970** · **3DVA \|r\| 0.407 → 1.000** | [Preprint Fig. 7](paper/TritonCryoEM_v023_Preprint.pdf) |
+| **AI-Agent Interface** (`CryoAgentBench-8`) | 4 open-weight models × `K=3` (192 paired runs, bare vs. tool-assisted) | `1.68×` faster · `−55.3%` cost | **pass@1: 25.0% → 71.9%** (`95%` on ops) | [Preprint Fig. 8](paper/TritonCryoEM_v023_Preprint.pdf) |
 
 <sub>*Pure compute (`35m 01s` including Stage 0 + Phase 1 hand-over). †Single RX 9070 XT end-to-end pure compute (`Stage 0A+0B 141s`, `P1 C1 229s`, `P2 C1 6 Å symmetry screen 318s`, `P2 D2 258s`, `P3 80s`; zero STAR origins, poses, reference, or symmetry prior; 128-rep phase-randomized `FSC_true = 2.653 Å`, `MC95 [2.650, 2.655] Å`); the archived `v0.2.3` `4 px` synthetic-jitter P1–P3 benchmark (`2.64 Å`, `7m 29s`, `1.96 GiB`) remains documented in [docs/EMPIAR_10335.md](docs/EMPIAR_10335.md), and the polar-harmonic Stage 0B module is scheduled for the next release. Autograd and agent benchmarks are controlled synthetic suites. Maps, half-maps, and official wwPDB OneDep PDFs are archived at Zenodo [`10.5281/zenodo.25140511`](https://doi.org/10.5281/zenodo.25140511). Full 8-GPU operator matrix, wwPDB validation table, and native 1024³ scaling: [docs/V023_BENCHMARKS_AND_API.md](docs/V023_BENCHMARKS_AND_API.md) · [docs/BENCHMARK_REPORT.md](docs/BENCHMARK_REPORT.md) · [MULTI_GPU_MATRIX.md](benchmarks/results/MULTI_GPU_MATRIX.md).</sub>
 
@@ -88,10 +88,10 @@ triton-cryoem-agent evaluate --half1 out/half1.mrc --half2 out/half2.mrc        
 
 ## Core Capabilities
 
-- **Core GPU Operators (`triton_cryoem/kernels.py`, `metal/`)**: Compact-slice tiled E-step eliminates `[N, M, D, H]` 4D buffers (**25.16 GiB → 486 MiB** at $D=320$, scaling natively to **$1024^3$ within 7.54 GiB**); lock-free $4^3$ brick-CSR gather M-step removes DC-origin `atomicAdd` serialization (**10× faster** on RX 9070 XT). [Active operator equations](docs/V023_ACTIVE_OPERATORS.md) · [Full Python API](docs/V023_BENCHMARKS_AND_API.md)
-- **RELION 3.0–5 Bridge (`triton-cryoem-relion`)**: Reads STAR optics groups and Euler angles directly; supports 6 GUI *External* modes (`class2d`, `abinitio`, `global`, `refine`, `blind`, `reconstruct`) plus the official `RELION_EXTERNAL_RECONSTRUCT_EXECUTABLE` hook across ROCm, CUDA, MPS, and CPU. [Full RELION guide](docs/RELION_BRIDGE.md)
-- **Exact-Adjoint PyTorch Autograd (`triton_cryoem/autograd.py`)**: Differentiable `project_3d_to_2d`, `backproject_2d_to_3d` (CSR FP32 / Op-8 FP64 / tricubic), cubic symmetry folding, and Friedel-real Rank-5 micelle deflation (`micelle_deflate_residual`) with exact Parseval half-spectrum weighting (`gradcheck` PASS, adjoint error $\le 8.25\times 10^{-9}$). [Autograd skill](skills/differentiable-cryoem/SKILL.md)
-- **AI-Agent JSON Interface (`triton-cryoem-agent`)**: Deterministic JSON CLI with packaged 6-tool schema, physical stack-slice duplicate detection, half-map/mask grid validation, dry-run preflight auditing, and Chen 2013 gold-standard FSC. [AGENTS.md](AGENTS.md) · [tools_schema.json](agent_kit/tools_schema.json)
+- **Core GPU Operators (`triton_cryoem/kernels.py`, `metal/`)**: Compact-slice tiled E-step eliminates `[N, M, D, H]` 4D buffers (**25.16 GiB → 486 MiB** at $D=320$, scaling natively to **$1024^3$ within 7.54 GiB**); lock-free $4^3$ brick-CSR gather M-step removes DC-origin `atomicAdd` serialization (**10× faster** than atomic-scatter `V1` on RX 9070 XT). Direct and factorized M-step phase tables reduce large translations modulo the box on integer frequency grids, and even-box fractional shifts restore rFFT Hermitian boundary symmetry on columns `0` and `D/2`. [Active operator equations](docs/V023_ACTIVE_OPERATORS.md) · [Full Python API](docs/V023_BENCHMARKS_AND_API.md)
+- **4-Vendor Exact-Adjoint Autograd (`triton_cryoem/autograd.py`, `micelle.py`)**: Differentiable `project_3d_to_2d`, `backproject_2d_to_3d` (CSR FP32 / Op-8 FP64 / tricubic), cubic symmetry folding, and Friedel-real Rank-5 micelle deflation (`micelle_deflate_residual`) dispatch natively across **ROCm, CUDA, Intel XPU (`V2`), and Apple Silicon Metal**. Preserves exact Parseval half-spectrum weighting (complex FP64 finite-difference checks pass; discrete adjoint residual $\le 8.25\times 10^{-9}$), periodic range-reduced shift phases with exact analytic gradients, decoupled interpolation vs. FP64 accumulation on XPU, and FP64-guarded orthonormal `Π_n` basis construction with Nyquist parity. [Autograd skill](skills/differentiable-cryoem/SKILL.md)
+- **RELION 3.0–5 Bridge (`triton-cryoem-relion`)**: Reads STAR optics groups and Euler angles directly; supports 6 GUI *External* modes (`class2d`, `abinitio`, `global`, `refine`, `blind`, `reconstruct`) with explicit detergent control (`--micelle on|off`) and the official `RELION_EXTERNAL_RECONSTRUCT_EXECUTABLE` hook across ROCm, CUDA, MPS (with explicit CPU FP64 reductions), and CPU. [Full RELION guide](docs/RELION_BRIDGE.md)
+- **AI-Agent JSON Interface (`triton-cryoem-agent`)**: Deterministic JSON CLI with wheel-packaged 6-tool schema, physical stack-slice duplicate detection (including hard links), strict isotropic half-map/mask grid validation, dry-run preflight auditing, and Chen 2013 gold-standard FSC; paired with the `CryoAgentBench-8` harness separating provider truncation from reconstruction failures. [AGENTS.md](AGENTS.md) · [tools_schema.json](agent_kit/tools_schema.json)
 
 ### Minimal Usage Examples
 
@@ -109,7 +109,7 @@ triton-cryoem-relion --in_parts Select/job001/particles.star \
 import torch
 from triton_cryoem.autograd import project_3d_to_2d, parseval_real_inner_2d
 
-# One synthetic view. Set device to "cuda" for CUDA or ROCm.
+# One synthetic view. Set device to "cuda" (CUDA/ROCm), "xpu", or "mps".
 device = "cpu"
 v = torch.randn(16, 16, 16, device=device)
 volume_half_fft = torch.fft.rfftn(torch.fft.fftshift(v)).requires_grad_()
@@ -128,7 +128,7 @@ loss.backward()  # exact Parseval-weighted gradient on volume_half_fft
 
 ## Benchmarks & Hardware Support
 
-- **Four GPU vendors (zero C++):** AMD `ROCm` (`Vega 20` / `RDNA 3` / `RDNA 4` / `CDNA`), NVIDIA `CUDA` (`Turing`–`Blackwell`), Intel `XPU` ([Arc B580](docs/INTEL_XPU.md)), and Apple Silicon ([native Metal shaders on M2 Pro, `MPS_FALLBACK=0`](docs/APPLE_SILICON.md)).
+- **Four GPU vendors (zero C++):** AMD `ROCm` (`Vega 20` / `RDNA 3` / `RDNA 4` / `CDNA`), NVIDIA `CUDA` (`Turing`–`Blackwell`, Ada direct E-step and per-device M-step dispatch), Intel `XPU` ([Arc B580](docs/INTEL_XPU.md) reconstruction + `V2` autograd), and Apple Silicon ([native Metal shaders](docs/APPLE_SILICON.md) for reconstruction, autograd, and MPS RELION jobs, `MPS_FALLBACK=0`), plus a shared portable `Q49` Phase 1 runner across `cuda` / `xpu` / `mps`.
 - **Time your own GPU (~3 min):** Run the standalone [1-click community benchmark kit](friend_benchmark_kit/README.md) (`D = 64…320` + adjoint check) and submit via [GPU Benchmark Submission](../../issues/new?template=gpu_benchmark_submission.yml).
 
 ---
@@ -157,20 +157,22 @@ loss.backward()  # exact Parseval-weighted gradient on volume_half_fft
 <details>
 <summary><strong>Scope & Limitations (Research Prototype)</strong></summary>
 
-- **Curated single-class ($K=1$) inputs:** Figures 1–3 start from pre-curated particle stacks; motion correction, particle picking, CTF estimation, `Class3D`, and multi-body refinement are currently outside scope (expected from RELION or similar tools).
-- **Controlled synthetic suites:** The 65° missing-cone L-BFGS, micelle-suppressed 3DVA, and `CryoAgentBench-8` evaluations use controlled synthetic data with exact ground truth.
-- **No head-to-head compiled RELION 5 / cryoSPARC wall-clock race yet:** Operator speedups are measured against chunked PyTorch + `warpem/torch-projectors`, atomic-scatter `V1`, and `hipBLASLt`.
-- **Raw ~50 kDa Stage 0B packaging in progress:** True zero-prior Stage 0A+0B → Phase 1–3 on raw uncentered EMPIAR-10335 (`47.9% > ±10 px`, zero STAR origins, poses, reference, or symmetry prior) reaches **2.65 Å** (`17m 06s`, `2.34 GiB`, unbiased `D2` discovery at `≤ 6.0 Å`, rigid `6J6K CC_mask = 0.807`). The archived `v0.2.3` preprint and `repro10335` scripts remain anchored to the `4 px` synthetic-jitter P1–P3 benchmark (`2.64 Å`, `7m 29s`) for reproducibility, while the polar-harmonic Stage 0B module and generalized symmetry-screen runner are being packaged for the next release.
-- **Pending full-stack benchmarks:** Full 80S end-to-end timings on Apple Metal / Intel XPU (operators, RELION synthetic jobs, and EMPIAR-10335 Phase 1 are verified), multi-GPU scaling timings (49 tests pass), and Radeon 780M driver MES timeout at L4.
+- **Curated single-class ($K=1$) inputs:** Benchmarks start from pre-curated particle stacks; motion correction, particle picking, CTF estimation, `Class3D`, and multi-body refinement remain outside scope (handled by RELION or equivalent tools).
+- **Controlled synthetic suites:** The 65° missing-cone L-BFGS, micelle-suppressed 3DVA, and `CryoAgentBench-8` evaluations use controlled synthetic datasets with exact ground truth.
+- **No head-to-head compiled RELION 5 / cryoSPARC wall-clock race:** Operator speedups are measured against chunked PyTorch, `warpem/torch-projectors` (`v0.13.1`), atomic-scatter `V1`, and `hipBLASLt`.
+- **Raw ~50 kDa Stage 0B packaging in progress:** True zero-prior Stage 0A+0B → Phase 1–3 on raw uncentered EMPIAR-10335 (`47.9% > ±10 px`, zero STAR origins, poses, reference, or symmetry prior) reaches **2.65 Å** (`17m 06s`, `2.34 GiB`, unbiased `D2` discovery at `≤ 6.0 Å`, rigid `6J6K CC_mask = 0.807`). The archived `v0.2.3` preprint and `repro10335` scripts remain anchored to the `4 px` synthetic-jitter P1–P3 benchmark (`2.64 Å`, `7m 29s`) for archival reproducibility, while the polar-harmonic Stage 0B module and generalized symmetry-screen runner are being packaged for the next release.
+- **Pending full-stack hardware coverage:** Apple Metal and Intel XPU are verified across five-box operators, differentiable autograd, RELION synthetic jobs, and EMPIAR-10335 Phase 1; full 80S end-to-end timings on Metal/XPU, multi-GPU wall-clock scaling (49 unit tests pass), and Radeon 780M driver MES timeout at L4 remain open.
 
 </details>
 
 <details>
-<summary><strong>Recent <code>v0.2.x</code> patches (<code>PR #1</code>–<code>#12</code>), test runner & repository map</strong></summary>
+<summary><strong>Maintenance updates (<code>PR #1</code>–<code>#26</code>), test runner &amp; repository map</strong></summary>
 
-- **Merged patches (`PR #1`–`#12`):** Native Apple Silicon Metal backend (`#4`), Intel Arc B580 XPU support (`#3`), unified portable Q49 Phase 1 runner across `mps`/`xpu`/`cuda` (`#11`), even-box fractional-shift rFFT Hermitian boundary fix (`#6`), optional half-set-independent radial pre-centering (`#9`), dual-process test isolation (`#10`), and half-set physical slice integrity, map-grid validation & standalone wheel agent schema packaging (`#12`). Full notes: [docs/PATCHES_V02X.md](docs/PATCHES_V02X.md) · [docs/ROADMAP.md](docs/ROADMAP.md).
+- **Cross-vendor backends &amp; dispatch (`#1`, `#3`, `#4`, `#5`, `#11`, `#20`, `#21`):** Native Apple Silicon Metal shaders + MPS autograd and RELION bridge; Intel Arc B580 XPU operators + `V2` autograd; unified portable `Q49` Phase 1 across `mps`/`xpu`/`cuda`; Ada E-step and per-device M-step dispatch; small CPU GEMM cleanup.
+- **Numerical &amp; mathematical invariants (`#6`, `#23`, `#24`, `#25`, `#26`):** Even-box rFFT Hermitian boundary restoration on fractional shifts; periodic box-modulo shift-phase reduction across direct/factorized M-step and autograd; FP64-guarded `Π_n` micelle basis construction, Nyquist parity, and staged MPS transfers.
+- **RELION, Agent CLI &amp; test harness (`#2`, `#7`–`#10`, `#12`, `#15`–`#19`, `#22`):** Explicit `--micelle on|off` flag; physical stack-slice half-set integrity, map-grid validation, and wheel-packaged agent schema; opt-in radial pre-centering, fixed-budget shift allocation, and two-start pilot selection; dual-process test isolation; CryoAgentBench truncation vs. failure separation and fixture/convention fixes. Notes: [docs/PATCHES_V02X.md](docs/PATCHES_V02X.md) · [docs/ROADMAP.md](docs/ROADMAP.md).
 - **Run test suite:** `python benchmarks/scripts/run_tests.py -v` (runs in two Python processes to isolate the blind-refinement STAR audit hook; add `--interpreter-only` for CPU Triton interpreter verification).
-- **Key directories:** `triton_cryoem/` (core Triton/Metal kernels, autograd, RELION bridge, agent API) · `docs/` (tutorials, full benchmarks/API archive, operator math) · `paper/` (preprint PDF & LaTeX) · `benchmarks/` (EMPIAR pipelines & 8-GPU telemetry) · `agent_kit/` & `skills/` (JSON schemas & agent skills).
+- **Key directories:** `triton_cryoem/` (Triton/Metal kernels, autograd, micelle deflation, RELION bridge, agent API) · `docs/` (tutorials, full benchmarks/API archive, operator math) · `paper/` (preprint PDF & LaTeX) · `benchmarks/` (EMPIAR pipelines & 8-GPU telemetry) · `agent_kit/` & `skills/` (JSON schemas & agent skills).
 
 </details>
 
