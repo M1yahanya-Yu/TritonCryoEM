@@ -12,7 +12,7 @@
 
 **Pure-Python, zero-C++ GPU operators and end-to-end single-particle cryo-EM reconstruction across AMD ROCm, NVIDIA CUDA, Intel XPU, and Apple Silicon Metal.**
 
-Reconstructs de novo 80S ribosome (**3.12 Å**, 48 min on RX 9070 XT / 21 min on RTX 5090), Class A GPCR (**3.58 Å**, 34.5 min), and 52 kDa streptavidin (**2.64 Å**, 7.5 min P1–P3) in **~4 GiB VRAM**, with native RELION 3.0–5 integration, exact-adjoint PyTorch autograd, and a verified JSON AI-agent interface (**2.88× pass@1, −55.3% API cost**).
+Reconstructs de novo 80S ribosome (**3.12 Å**, 48 min on RX 9070 XT / 21 min on RTX 5090), Class A GPCR (**3.58 Å**, 34.5 min), and 52 kDa streptavidin from raw uncentered particles (**2.65 Å**, 17 min end-to-end, unbiased D2 discovery) in **≤ 4.1 GiB VRAM**, with native RELION 3.0–5 integration, exact-adjoint PyTorch autograd, and a verified JSON AI-agent interface (**2.88× pass@1, −55.3% API cost**).
 
 https://github.com/user-attachments/assets/9119e98e-e77c-4317-9235-103c42c84886
 
@@ -63,17 +63,20 @@ triton-cryoem-agent evaluate --half1 out/half1.mrc --half2 out/half2.mrc        
 |---|---|---|---:|---|
 | **80S Ribosome** (`EMPIAR-10028`) | 93k ptcls, `C1`, zero-prior white noise, 1× RX 9070 XT | `47m 53s` · `4.08 GiB` | **3.12 Å** (`CC_mask 0.663` rigid `3J79+3J7A`) | [docs/EMPIAR_10028.md](docs/EMPIAR_10028.md) |
 | **Class A GPCR** (`EMPIAR-10786`) | 60k ptcls, `C1`, Rank-5 micelle `Π_n`, HTTP streamed | `34m 33s`* · `3.77 GiB` | **3.58 Å** (`CC_mask 0.848` vs `EMD-24572`) | [docs/EMPIAR_10786.md](docs/EMPIAR_10786.md) |
-| **Streptavidin 52 kDa** (`EMPIAR-10335`) | 11k ptcls, `D2`, 4 px synthetic jitter (P1–P3) | `7m 29s` · `1.96 GiB` | **2.64 Å** (`4.00 → 0.29 px`, `6J6K CC 0.807`) | [docs/EMPIAR_10335.md](docs/EMPIAR_10335.md) |
+| **Streptavidin 52 kDa** (`EMPIAR-10335`) | 11k raw uncentered ptcls (`47.9% > ±10 px`), zero-prior Stage 0B→P3, unbiased 10-group `D2` (`≤ 6.0 Å`) | `17m 06s`† · `2.34 GiB` | **2.65 Å** (`6J6K CC_mask 0.807`, `FSC_0.5 2.93 Å`) | [Fig.](figures/v020/fig_v023_10335_blind_pdb_validation.png) · [P1–P3 doc](docs/EMPIAR_10335.md) |
 | **3-Platform 80S Replication** | Same code, 0 kernel edits: `9070 XT` / `RTX 5090` / `780M+CPU` | `48m` / `21m` / `12.7h` | **0.010 Å spread** (`3.119–3.129 Å`) | [Preprint Fig. 6](paper/TritonCryoEM_v023_Preprint.pdf) |
 | **Exact-Adjoint Autograd** (`autograd.py`) | RTX 4090 (`D=128, N=512`), 65° missing cone & micelle 3DVA | `4.27 ms` · `220 MiB` | **CC 0.909 → 0.970** · **3DVA \|r\| 0.407 → 1.000** | [Preprint Fig. 7](paper/TritonCryoEM_v023_Preprint.pdf) |
 | **AI-Agent Interface** (`CryoAgentBench-8`) | 4 open-weight models × `K=3` (192 paired runs) | `1.68×` faster · `−55.3%` cost | **pass@1: 25% → 71.9%** (`95%` on ops) | [Preprint Fig. 8](paper/TritonCryoEM_v023_Preprint.pdf) |
 
-<sub>*Pure compute (`35m 01s` including Stage 0 + Phase 1 hand-over). Autograd and agent benchmarks are controlled synthetic suites. Maps, half-maps, and official wwPDB OneDep PDFs are archived at Zenodo [`10.5281/zenodo.25140511`](https://doi.org/10.5281/zenodo.25140511). Full 8-GPU operator matrix, wwPDB validation table, and native 1024³ scaling: [docs/V023_BENCHMARKS_AND_API.md](docs/V023_BENCHMARKS_AND_API.md) · [docs/BENCHMARK_REPORT.md](docs/BENCHMARK_REPORT.md) · [MULTI_GPU_MATRIX.md](benchmarks/results/MULTI_GPU_MATRIX.md).</sub>
+<sub>*Pure compute (`35m 01s` including Stage 0 + Phase 1 hand-over). †Single RX 9070 XT end-to-end pure compute (`Stage 0A+0B 141s`, `P1 C1 229s`, `P2 C1 6 Å symmetry screen 318s`, `P2 D2 258s`, `P3 80s`; zero STAR origins, poses, reference, or symmetry prior; 128-rep phase-randomized `FSC_true = 2.653 Å`, `MC95 [2.650, 2.655] Å`); the archived `v0.2.3` `4 px` synthetic-jitter P1–P3 benchmark (`2.64 Å`, `7m 29s`, `1.96 GiB`) remains documented in [docs/EMPIAR_10335.md](docs/EMPIAR_10335.md), and the polar-harmonic Stage 0B module is scheduled for the next release. Autograd and agent benchmarks are controlled synthetic suites. Maps, half-maps, and official wwPDB OneDep PDFs are archived at Zenodo [`10.5281/zenodo.25140511`](https://doi.org/10.5281/zenodo.25140511). Full 8-GPU operator matrix, wwPDB validation table, and native 1024³ scaling: [docs/V023_BENCHMARKS_AND_API.md](docs/V023_BENCHMARKS_AND_API.md) · [docs/BENCHMARK_REPORT.md](docs/BENCHMARK_REPORT.md) · [MULTI_GPU_MATRIX.md](benchmarks/results/MULTI_GPU_MATRIX.md).</sub>
 
 <table>
   <tr>
     <td width="50%"><img src="figures/v020/fig_v023_80S_blind_pdb_validation.png" alt="80S Ribosome 3.12 A"/><br/><sub><b>80S Ribosome (3.12 Å, 47m 53s, 4.08 GiB)</b> — Zero-prior blind C1 map & rigid 3J79+3J7A fit.</sub></td>
     <td width="50%"><img src="figures/v020/fig_v023_gpcr_10786_blind_pdb_validation.png" alt="Class A GPCR 3.58 A"/><br/><sub><b>Class A GPCR (3.58 Å, 34m 33s, 3.77 GiB)</b> — Blind Rank-5 micelle deflation & raw slices.</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="figures/v020/fig_v023_10335_blind_pdb_validation.png" alt="Zero-Prior 52 kDa Streptavidin 2.65 A"/><br/><sub><b>52 kDa Streptavidin (2.65 Å, 17m 06s, 2.34 GiB)</b> — True zero-prior blind reconstruction from raw uncentered particles (47.9% &gt; ±10 px), unbiased 10-group D2 discovery (≤ 6.0 Å), and rigid PDB 6J6K validation (CC_mask 0.807, 0 atoms moved; Panels B–C use 4× Fourier display upsampling only).</sub></td>
   </tr>
   <tr>
     <td width="50%"><img src="paper/fig7_v023_differentiable_en.png" alt="Exact-adjoint differentiable operators"/><br/><sub><b>Exact-Adjoint Autograd</b> — 65° missing-cone L-BFGS (CC 0.970) & micelle-free 3DVA (|r|=1.000).</sub></td>
@@ -157,7 +160,7 @@ loss.backward()  # exact Parseval-weighted gradient on volume_half_fft
 - **Curated single-class ($K=1$) inputs:** Figures 1–3 start from pre-curated particle stacks; motion correction, particle picking, CTF estimation, `Class3D`, and multi-body refinement are currently outside scope (expected from RELION or similar tools).
 - **Controlled synthetic suites:** The 65° missing-cone L-BFGS, micelle-suppressed 3DVA, and `CryoAgentBench-8` evaluations use controlled synthetic data with exact ground truth.
 - **No head-to-head compiled RELION 5 / cryoSPARC wall-clock race yet:** Operator speedups are measured against chunked PyTorch + `warpem/torch-projectors`, atomic-scatter `V1`, and `hipBLASLt`.
-- **Raw ~50 kDa Stage 0 remains open:** Streptavidin (Fig. 2) evaluates Phase 1–3 under 4 px synthetic jitter; community radial pre-centering (`PR #9`) lifts uncentered P1 pass rate from `12–13/20` to `15–17/20`, while full blind Stage 0 remains under development.
+- **Raw ~50 kDa Stage 0B packaging in progress:** True zero-prior Stage 0A+0B → Phase 1–3 on raw uncentered EMPIAR-10335 (`47.9% > ±10 px`, zero STAR origins, poses, reference, or symmetry prior) reaches **2.65 Å** (`17m 06s`, `2.34 GiB`, unbiased `D2` discovery at `≤ 6.0 Å`, rigid `6J6K CC_mask = 0.807`). The archived `v0.2.3` preprint and `repro10335` scripts remain anchored to the `4 px` synthetic-jitter P1–P3 benchmark (`2.64 Å`, `7m 29s`) for reproducibility, while the polar-harmonic Stage 0B module and generalized symmetry-screen runner are being packaged for the next release.
 - **Pending full-stack benchmarks:** Full 80S end-to-end timings on Apple Metal / Intel XPU (operators, RELION synthetic jobs, and EMPIAR-10335 Phase 1 are verified), multi-GPU scaling timings (49 tests pass), and Radeon 780M driver MES timeout at L4.
 
 </details>
