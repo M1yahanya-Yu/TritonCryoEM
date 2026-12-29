@@ -1,6 +1,7 @@
 """Legacy imports and standalone delivery keep the packaged kernel identity."""
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 import shutil
@@ -38,10 +39,29 @@ def test_standalone_kit_legacy_import_and_locked_harness(tmp_path):
     with zipfile.ZipFile(archive) as bundle:
         bundle.extractall(tmp_path)
     directory = tmp_path / "TritonCryoEM_Friend_Bench"
+    # Planning in the extracted kit requires only the standard library.
+    subprocess.run(
+        [sys.executable, "-IS", "tune_hard_em.py", "--preview", "hip",
+         "--units", "96", "--lanes", "64", "--out", "preview.json"],
+        cwd=directory, check=True, capture_output=True, text=True,
+    )
+    preview = json.loads((directory / "preview.json").read_text())
+    assert preview["mode"] == "preview"
+    assert "plan" not in preview["results"][0]
+    assert preview["policy"] == "preserve"
+    assert preview["results"][0]["E"] == ["public"]
+    subprocess.run(
+        [sys.executable, "-IS", "tune_hard_em.py", "--preview", "cuda", "--guarded",
+         "--units", "170", "--lanes", "32", "--cache-mib", "96", "--out", "guarded.json"],
+        cwd=directory, check=True, capture_output=True, text=True,
+    )
+    guarded = json.loads((directory / "guarded.json").read_text())
+    assert guarded["policy"] == "guarded"
+    assert len(guarded["results"][0]["E"]) > 1
     _isolated_import(directory, """
 from pathlib import Path
 import triton_cryoem_kernels as legacy
-from triton_cryoem import _kernels_impl, kernels
+from triton_cryoem import AutoHardEM, _kernels_impl, kernels
 from triton_cryoem_kernels import _ctf_at, _prepare_ctf
 import cryo_bench_harness
 assert legacy is _kernels_impl is kernels._impl
