@@ -1,14 +1,17 @@
-"""Deterministic CPU unit tests for Two-Start (K=2) zero-threshold Pass-2 selection
-and uncentered EMPIAR-10335 20-seed batch runner invariants."""
+"""Deterministic CPU unit tests for Two-Start (K=2) zero-threshold Pass-2 selection,
+optics-only blind STAR packer, and uncentered EMPIAR-10335 20-seed batch runner invariants."""
 from __future__ import annotations
 
 import json
 import pathlib
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import torch
 
+from benchmarks.cryoem import pf10335_inputs as pf
+from benchmarks.cryoem.uncentered10335 import pack_blind
 from benchmarks.cryoem.uncentered10335 import phase2_c1_autosym as p2c1
 from benchmarks.cryoem.uncentered10335 import run_20seed_k1_k2 as runner
 
@@ -77,6 +80,40 @@ class TestTwoStartReuseProtocol(unittest.TestCase):
             loaded = torch.load(st_path, map_location="cpu", weights_only=False)
             self.assertTrue(torch.equal(loaded["maps_c1"][0], m0))
         self.assertTrue(callable(p2c1.run_fallback))
+
+    def test_05_blind_star_packer_ignores_poisoned_origins_and_angles(self) -> None:
+        files = {"run_data.star": "0" * 64, "Polish/job043/Micrographs/stack_0001_shiny.mrcs": "1" * 64}
+        star_lines = [
+            "data_\n",
+            "loop_\n",
+            "_rlnImageName #1\n",
+            "_rlnDetectorPixelSize #2\n",
+            "_rlnMagnification #3\n",
+            "_rlnVoltage #4\n",
+            "_rlnSphericalAberration #5\n",
+            "_rlnDefocusU #6\n",
+            "_rlnDefocusV #7\n",
+            "_rlnDefocusAngle #8\n",
+            "_rlnAmplitudeContrast #9\n",
+            "_rlnPhaseShift #10\n",
+            "_rlnBeamTiltX #11\n",
+            "_rlnBeamTiltY #12\n",
+            "_rlnOriginX #13\n",
+            "_rlnOriginY #14\n",
+            "_rlnAngleRot #15\n",
+            "1@Polish/job043/Micrographs/stack_0001_shiny.mrcs 5.4 50000.0 300.0 2.7 12000.0 12500.0 15.0 0.07 0.0 0.1 -0.2 FORBIDDEN FORBIDDEN FORBIDDEN\n",
+            "2@Polish/job043/Micrographs/stack_0001_shiny.mrcs 5.4 50000.0 300.0 2.7 14000.0 14200.0 20.0 0.07 0.0 0.1 -0.2 FORBIDDEN FORBIDDEN FORBIDDEN\n",
+        ]
+        with tempfile.TemporaryDirectory() as td:
+            src = pathlib.Path(td)
+            (src / "run_data.star").write_text("".join(star_lines), encoding="utf-8")
+            with patch.object(pf, "N", 2):
+                groups, ctf, beam = pack_blind.blind_particle_table(src, files)
+            self.assertEqual(ctf.shape, (2, 9))
+            self.assertEqual(beam.shape, (2, 4))
+            self.assertEqual(len(groups["Polish/job043/Micrographs/stack_0001_shiny.mrcs"]), 2)
+            env = runner._child_env(src / "panel")
+            self.assertTrue((src / "panel" / "_triton_cache").is_dir() or "TRITON_CACHE_DIR" in env)
 
 
 if __name__ == "__main__":

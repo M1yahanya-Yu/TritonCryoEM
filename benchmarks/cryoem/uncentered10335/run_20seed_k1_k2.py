@@ -18,6 +18,7 @@ import torch
 
 from benchmarks.cryoem.repro10335 import model as model_6j6k
 from benchmarks.cryoem.uncentered10335._workspace import (
+    BLIND_DIR,
     DATA_ROOT as DATA,
     D,
     PDB_6J6K as PDB_6J6K_REF,
@@ -122,25 +123,36 @@ def validate_cached_row(row: dict, seed: int, fp: str, pilot_a_dir: pathlib.Path
             raise RuntimeError(f"Invalid K=2 selection metadata for seed {seed}")
 
 
-def _verify_frozen_code(*, require_pdb: bool = True) -> str:
+def _verify_frozen_code(*, require_pdb: bool = True, pdb_path: pathlib.Path = PDB_6J6K_REF) -> str:
     fp = _protocol_fingerprint()
-    if require_pdb and not PDB_6J6K_REF.is_file():
-        raise FileNotFoundError(f"Missing reference PDB: {PDB_6J6K_REF}")
+    if require_pdb and not pdb_path.is_file():
+        raise FileNotFoundError(f"Missing reference PDB: {pdb_path}")
     return fp
 
 
-def _child_env() -> dict[str, str]:
-    TRITON_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+def _child_env(panel_dir: pathlib.Path | None = None) -> dict[str, str]:
+    triton_cache = pathlib.Path(
+        os.environ.get("TRITON_CACHE_DIR")
+        or ((panel_dir / "_triton_cache") if panel_dir is not None else TRITON_CACHE_DIR)
+    )
+    triton_cache.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
     env.pop("PYTHONUTF8", None)
     tcc = VENV_SITE / "triton" / "runtime" / "tcc" / "tcc.exe"
+    py_entries = [str(REPO), str(REPRO_SCRIPTS_DIR), str(SCRIPT_DIR)]
+    if DATA.exists():
+        py_entries.append(str(DATA))
+    if VENV_SITE.exists():
+        py_entries.append(str(VENV_SITE))
+    if env.get("PYTHONPATH"):
+        py_entries.append(env["PYTHONPATH"])
     env.update(
-        PYTHONPATH=";".join([str(REPO), str(DATA), str(REPRO_SCRIPTS_DIR), str(VENV_SITE), str(SCRIPT_DIR)]),
+        PYTHONPATH=os.pathsep.join(py_entries),
         PYTHONIOENCODING="utf-8:replace",
         PYTHONUNBUFFERED="1",
         PYTHONDONTWRITEBYTECODE="1",
         TRITON_DEFAULT_FP_FUSION="1",
-        TRITON_CACHE_DIR=str(TRITON_CACHE_DIR),
+        TRITON_CACHE_DIR=str(triton_cache),
         HIP_LAUNCH_BLOCKING="0",
         AMD_SERIALIZE_KERNEL="0",
         AMD_SERIALIZE_COPY="0",
@@ -193,7 +205,7 @@ def prune_workspace_keep_final_only(work_dir: pathlib.Path) -> float:
 
 
 @torch.no_grad()
-def eval_final_mrc_6j6k(work_dir: pathlib.Path) -> dict:
+def eval_final_mrc_6j6k(work_dir: pathlib.Path, pdb_path: pathlib.Path = PDB_6J6K_REF) -> dict:
     """Evaluate unmodified `repro10335.model` rigid-body fit directly on `phase3/final.mrc`."""
     t0 = time.perf_counter()
     final_mrc = work_dir / "phase3" / "final.mrc"
@@ -202,7 +214,7 @@ def eval_final_mrc_6j6k(work_dir: pathlib.Path) -> dict:
     vol, apix, _, _ = model_6j6k.load_mrc(final_mrc)
     if vol.shape != (128, 128, 128) or abs(apix - 1.072) > 1e-5:
         raise ValueError(f"Unexpected final.mrc shape={vol.shape} or apix={apix}")
-    coords, meta, _ = model_6j6k.parse_pdb_atoms(PDB_6J6K_REF)
+    coords, meta, _ = model_6j6k.parse_pdb_atoms(pdb_path)
     if {item[0] for item in meta} != set("ABCD") or len(coords) < 3000:
         raise ValueError("Expected complete 6J6K tetramer chains A-D")
 
@@ -215,7 +227,7 @@ def eval_final_mrc_6j6k(work_dir: pathlib.Path) -> dict:
 
     payload = {
         "input_map": "phase3/final.mrc",
-        "pdb": str(PDB_6J6K_REF),
+        "pdb": str(pdb_path),
         "wall_s": wall_s,
         "coarse_cc": float(coarse["cc"]),
         "hand": int(coarse["hand"]),
@@ -562,9 +574,33 @@ def main() -> int:
         default=None,
         help="Reuse completed Pilot A (seed=s) panel dir and run Pilot B (seed=s+1000) with Pass-2 6.0 A cross-half FSC selection.",
     )
+    ap.add_argument(
+        "--blind-dir",
+        type=pathlib.Path,
+        default=BLIND_DIR,
+        help="Directory containing sanitized blind spectra.npy, ctf.npy, and half_ids.npy.",
+    )
+    ap.add_argument(
+        "--pdb",
+        type=pathlib.Path,
+        default=PDB_6J6K_REF,
+        help="External PDB 6J6K path opened only after phase3/final.mrc is frozen.",
+    )
+    ap.add_argument(
+        "--seeds",
+        type=int,
+        nargs="+",
+        default=None,
+        help="Optional subset of seeds (e.g. --seeds 10335103); defaults to all 20 seeds (10335101..10335120).",
+    )
     args = ap.parse_args()
 
-    fp = _verify_frozen_code()
+    blind_dir = args.blind_dir.expanduser().resolve()
+    pdb_path = args.pdb.expanduser().resolve()
+    active_seeds = tuple(int(s) for s in args.seeds) if args.seeds is not None else SEEDS_20
+    if not active_seeds or len(set(active_seeds)) != len(active_seeds):
+        raise ValueError("--seeds must specify distinct integers")
+    fp = _verify_frozen_code(pdb_path=pdb_path)
     pilot_a_dir = args.two_start_from_pilot_a.expanduser().resolve() if args.two_start_from_pilot_a is not None else None
     panel_dir = args.panel_dir.expanduser().resolve()
     if pilot_a_dir is not None and pilot_a_dir == panel_dir:
@@ -585,15 +621,15 @@ def main() -> int:
     if is_k2:
         if args.ingest_seed1_dir is not None:
             raise ValueError("K=1 ingestion (--ingest-seed1-dir) is incompatible with K=2 mode")
-        pilot_a_cache = {s: validate_pilot_a(pilot_a_dir, s, fp) for s in SEEDS_20}
+        pilot_a_cache = {s: validate_pilot_a(pilot_a_dir, s, fp) for s in active_seeds}
     else:
         _ingest_existing_seed1_if_available(args.ingest_seed1_dir, panel_dir, rows_dir, fp)
 
-    env = _child_env()
+    env = _child_env(panel_dir)
     py_exe = sys.executable
     rows_accum: list[dict] = []
 
-    for idx0, seed in enumerate(SEEDS_20):
+    for idx0, seed in enumerate(active_seeds):
         seed_idx = idx0 + 1
         row_path = rows_dir / f"seed_{seed}.json"
         if row_path.is_file():
@@ -622,7 +658,11 @@ def main() -> int:
             if pilot_a_dir is None:
                 # Single-start (K=1) full pipeline
                 t_s0, _ = _run_subproc(
-                    [py_exe, str(SCRIPT_DIR / "prepare_stage0.py"), "--out-data", str(work_dir), "--mass-kda", "52.0", "--seed", str(seed)],
+                    [
+                        py_exe, str(SCRIPT_DIR / "prepare_stage0.py"),
+                        "--blind-dir", str(blind_dir),
+                        "--out-data", str(work_dir), "--mass-kda", "52.0", "--seed", str(seed),
+                    ],
                     cwd=REPO,
                     env=env,
                     step_name="Stage0v4_prepare",
@@ -662,6 +702,7 @@ def main() -> int:
                 t_mat_b, _ = _run_subproc(
                     [
                         py_exe, str(SCRIPT_DIR / "prepare_stage0.py"),
+                        "--blind-dir", str(blind_dir),
                         "--out-data", str(work_b), "--mass-kda", "52.0", "--seed", str(seed_a),
                         "--reuse-shifts-npy", str(src_a / "stage0_v4" / "chosen_shifts_yx_px.npy"),
                     ],
@@ -744,7 +785,7 @@ def main() -> int:
                 }
 
             # 4. Locked 6J6K evaluation directly on `phase3/final.mrc`
-            fit_res = eval_final_mrc_6j6k(work_dir)
+            fit_res = eval_final_mrc_6j6k(work_dir, pdb_path=pdb_path)
             incr_s = round(time.perf_counter() - t_seed0, 2)
             if pilot_sel is not None:
                 ws_a = row_a["wall_seconds"]
@@ -825,15 +866,18 @@ def main() -> int:
     _write_incremental_summaries(panel_dir, rows_accum, fp)
     done_flag = panel_dir / "ALL_20_SEEDS_DONE.flag"
     complete = (
-        tuple(r["seed"] for r in rows_accum) == SEEDS_20
+        tuple(r["seed"] for r in rows_accum) == active_seeds
         and all(r.get("status") == "completed" and r.get("arm") == expected_arm for r in rows_accum)
     )
     if not complete:
         done_flag.unlink(missing_ok=True)
         print("=== PANEL INCOMPLETE ===", flush=True)
         return 1
-    done_flag.write_text(time.strftime("%Y-%m-%d %H:%M:%S") + "\n", encoding="utf-8")
-    print("=== ALL 20 SEEDS FINISHED ===", flush=True)
+    if active_seeds == SEEDS_20:
+        done_flag.write_text(time.strftime("%Y-%m-%d %H:%M:%S") + "\n", encoding="utf-8")
+        print("=== ALL 20 SEEDS FINISHED ===", flush=True)
+    else:
+        print(f"=== COMPLETED {len(active_seeds)} REQUESTED SEED(S) ===", flush=True)
     return 0
 
 
