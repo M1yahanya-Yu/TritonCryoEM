@@ -1,0 +1,337 @@
+{
+  "px_per_A": 2.8998,
+  "scalebar_50A_px": 144.99,
+  "thr_minus": 0.317448915541172,
+  "thr_plus": 0.32221064927428955,
+  "level_ratio": 1.015,
+  "apix_192_A": 2.512499968210856,
+  "colors": {
+    "dead_zone": "#EAECEF",
+    "minus_2p5s": "#D95F02",
+    "plus_2p5s": "#1F78B4"
+  },
+  "variants": {
+    "ob_silh": {
+      "file": "pymol_80s_m1_25_ob_silh_crop.png",
+      "crop_box": [
+        177,
+        98,
+        996,
+        984
+      ],
+      "cropped_wh": [
+        819,
+        886
+      ],
+      "anchors": {
+        "c_60s_uvz": [
+          483.58,
+          342.23,
+          -1148.35
+        ],
+        "components": {
+          "comp_1": {
+            "comp_id": 1,
+            "n_vox": 13043,
+            "com_uvz": [
+              199.17,
+              648.91,
+              -1155.55
+            ],
+            "minus_uvz": [
+              188.1,
+              640.33,
+              -1159.7
+            ],
+            "plus_uvz": [
+              210.24,
+              657.5,
+              -1151.4
+            ],
+            "mean_shift_25_A": 12.74,
+            "equiv_swing_25_deg": 10.01,
+            "local_rot_25_deg": 11.64,
+            "mse_r2_25": 0.597,
+            "mean_shift_20_A": 10.24,
+            "equiv_swing_20_deg": 8.07
+          },
+          "comp_7": {
+            "comp_id": 7,
+            "n_vox": 4662,
+            "com_uvz": [
+              302.08,
+              518.31,
+              -1272.85
+            ],
+            "minus_uvz": [
+              305.95,
+              521.82,
+              -1274.09
+            ],
+            "plus_uvz": [
+              298.21,
+              514.79,
+              -1271.61
+            ],
+            "mean_shift_25_A": 4.38,
+            "equiv_swing_25_deg": 3.3,
+            "local_rot_25_deg": 1.63,
+            "mse_r2_25": 0.505,
+            "mean_shift_20_A": 3.76,
+            "equiv_swing_20_deg": 2.83
+          },
+          "comp_4": {
+            "comp_id": 4,
+            "n_vox": 1769,
+            "com_uvz": [
+              529.42,
+              635.2,
+              -1272.38
+            ],
+            "minus_uvz": [
+              541.2,
+              638.44,
+              -1271.15
+            ],
+            "plus_uvz": [
+              517.65,
+              631.95,
+              -1273.61
+            ],
+            "mean_shift_25_A": 8.77,
+            "equiv_swing_25_deg": 6.23,
+            "local_rot_25_deg": 8.87,
+            "mse_r2_25": 0.727,
+            "mean_shift_20_A": 6.76,
+            "equiv_swing_20_deg": 4.81
+          },
+          "comp_5": {
+            "comp_id": 5,
+            "n_vox": 1525,
+            "com_uvz": [
+              439.53,
+              622.06,
+              -1089.01
+            ],
+            "minus_uvz": [
+              446.46,
+              617.26,
+              -1085.42
+            ],
+            "plus_uvz": [
+              432.61,
+              626.86,
+              -1092.6
+            ],
+            "mean_shift_25_A": 9.24,
+            "equiv_swing_25_deg": 9.18,
+            "local_rot_25_deg": 10.08,
+            "mse_r2_25": 0.821,
+            "mean_shift_20_A": 7.72,
+            "equiv_swing_20_deg": 7.69
+          }
+        },
+        "stationary_60s_25": {
+          "n_vox": 28312,
+          "com_xyz_A": [
+            218.51,
+            232.41,
+            272.73
+          ],
+          "mean_vec_xyz_A": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_shift_A": 0.0,
+          "p90_shift_A": 0.37,
+          "local_rot_deg": 0.22,
+          "mse_r2": 0.047
+        },
+        "stationary_60s_20": {
+          "n_vox": 28312,
+          "com_xyz_A": [
+            218.51,
+            232.41,
+            272.73
+          ],
+          "mean_vec_xyz_A": [
+            0.019,
+            0.043,
+            -0.013
+          ],
+          "mean_shift_A": 0.05,
+          "p90_shift_A": 0.29,
+          "local_rot_deg": 0.17,
+          "axis_xyz": [
+            -0.1381,
+            -0.1006,
+            0.9853
+          ],
+          "mse_r2": 0.046
+        }
+      }
+    },
+    "ob_smooth": {
+      "file": "pymol_80s_m1_25_ob_smooth_crop.png",
+      "crop_box": [
+        178,
+        98,
+        996,
+        983
+      ],
+      "cropped_wh": [
+        818,
+        885
+      ],
+      "anchors": {
+        "c_60s_uvz": [
+          482.58,
+          342.23,
+          -1148.35
+        ],
+        "components": {
+          "comp_1": {
+            "comp_id": 1,
+            "n_vox": 13043,
+            "com_uvz": [
+              198.17,
+              648.91,
+              -1155.55
+            ],
+            "minus_uvz": [
+              187.1,
+              640.33,
+              -1159.7
+            ],
+            "plus_uvz": [
+              209.24,
+              657.5,
+              -1151.4
+            ],
+            "mean_shift_25_A": 12.74,
+            "equiv_swing_25_deg": 10.01,
+            "local_rot_25_deg": 11.64,
+            "mse_r2_25": 0.597,
+            "mean_shift_20_A": 10.24,
+            "equiv_swing_20_deg": 8.07
+          },
+          "comp_7": {
+            "comp_id": 7,
+            "n_vox": 4662,
+            "com_uvz": [
+              301.08,
+              518.31,
+              -1272.85
+            ],
+            "minus_uvz": [
+              304.95,
+              521.82,
+              -1274.09
+            ],
+            "plus_uvz": [
+              297.21,
+              514.79,
+              -1271.61
+            ],
+            "mean_shift_25_A": 4.38,
+            "equiv_swing_25_deg": 3.3,
+            "local_rot_25_deg": 1.63,
+            "mse_r2_25": 0.505,
+            "mean_shift_20_A": 3.76,
+            "equiv_swing_20_deg": 2.83
+          },
+          "comp_4": {
+            "comp_id": 4,
+            "n_vox": 1769,
+            "com_uvz": [
+              528.42,
+              635.2,
+              -1272.38
+            ],
+            "minus_uvz": [
+              540.2,
+              638.44,
+              -1271.15
+            ],
+            "plus_uvz": [
+              516.65,
+              631.95,
+              -1273.61
+            ],
+            "mean_shift_25_A": 8.77,
+            "equiv_swing_25_deg": 6.23,
+            "local_rot_25_deg": 8.87,
+            "mse_r2_25": 0.727,
+            "mean_shift_20_A": 6.76,
+            "equiv_swing_20_deg": 4.81
+          },
+          "comp_5": {
+            "comp_id": 5,
+            "n_vox": 1525,
+            "com_uvz": [
+              438.53,
+              622.06,
+              -1089.01
+            ],
+            "minus_uvz": [
+              445.46,
+              617.26,
+              -1085.42
+            ],
+            "plus_uvz": [
+              431.61,
+              626.86,
+              -1092.6
+            ],
+            "mean_shift_25_A": 9.24,
+            "equiv_swing_25_deg": 9.18,
+            "local_rot_25_deg": 10.08,
+            "mse_r2_25": 0.821,
+            "mean_shift_20_A": 7.72,
+            "equiv_swing_20_deg": 7.69
+          }
+        },
+        "stationary_60s_25": {
+          "n_vox": 28312,
+          "com_xyz_A": [
+            218.51,
+            232.41,
+            272.73
+          ],
+          "mean_vec_xyz_A": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_shift_A": 0.0,
+          "p90_shift_A": 0.37,
+          "local_rot_deg": 0.22,
+          "mse_r2": 0.047
+        },
+        "stationary_60s_20": {
+          "n_vox": 28312,
+          "com_xyz_A": [
+            218.51,
+            232.41,
+            272.73
+          ],
+          "mean_vec_xyz_A": [
+            0.019,
+            0.043,
+            -0.013
+          ],
+          "mean_shift_A": 0.05,
+          "p90_shift_A": 0.29,
+          "local_rot_deg": 0.17,
+          "axis_xyz": [
+            -0.1381,
+            -0.1006,
+            0.9853
+          ],
+          "mse_r2": 0.046
+        }
+      }
+    }
+  }
+}

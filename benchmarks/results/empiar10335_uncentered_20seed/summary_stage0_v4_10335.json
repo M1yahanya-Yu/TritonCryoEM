@@ -1,0 +1,130 @@
+{
+  "protocol_fingerprint": "104626ef71330536",
+  "dataset": "EMPIAR-10335 (11,402 uncentered streptavidin particles)",
+  "device": "AMD Radeon RX 9070 XT",
+  "n_seeds": 1,
+  "seeds": [
+    10335001
+  ],
+  "so3_median_geodesic_nn_deg": 26.3088674850785,
+  "so3_refine_steps_deg": [
+    13.15443374253925,
+    6.577216871269625
+  ],
+  "arm_taxonomy": {
+    "zero_molecular_prior_primary": [
+      "stage0_v4_size_free"
+    ],
+    "informed_physical_mass_reference": [
+      "stage0_v4_size_informed_52kda"
+    ]
+  },
+  "arms": {
+    "stage0_v4_size_free": {
+      "attempted": 1,
+      "completed": 1,
+      "failed_p1": 0,
+      "failed_infra": 0,
+      "pass_p005_count": 1,
+      "pass_p005_rate_pct": 100.0,
+      "cc_median": 0.7416716814041138,
+      "cc_values": [
+        0.7416716814041138
+      ],
+      "p_reg_values": [
+        0.005
+      ],
+      "d2_median": 0.33124630923042536,
+      "mean_pre_wall_s": 153.51,
+      "n_pre_wall_observed": 1,
+      "mean_p1_wall_s": 137.01,
+      "n_p1_wall_observed": 1,
+      "per_seed_models": [
+        {
+          "seed": 10335001,
+          "halves": [
+            {
+              "half_id": 0,
+              "selected_model": "harm_K16_M8_k16",
+              "size_mode": "size_free_box_quarter",
+              "support_radius_px": 32.0,
+              "wall_s": 85.9,
+              "peak_vram_gib": 2.455,
+              "alignment_status": "aligned",
+              "real_frac_aligned": 0.99839,
+              "median_shift_px": 8.876,
+              "p90_shift_px": 17.321,
+              "class_mi_nats": 0.8446
+            },
+            {
+              "half_id": 1,
+              "selected_model": "harm_K16_M8_k16",
+              "size_mode": "size_free_box_quarter",
+              "support_radius_px": 32.0,
+              "wall_s": 67.02,
+              "peak_vram_gib": 2.455,
+              "alignment_status": "aligned",
+              "real_frac_aligned": 0.99784,
+              "median_shift_px": 8.843,
+              "p90_shift_px": 16.967,
+              "class_mi_nats": 0.8132
+            }
+          ]
+        }
+      ]
+    },
+    "stage0_v4_size_informed_52kda": {
+      "attempted": 1,
+      "completed": 1,
+      "failed_p1": 0,
+      "failed_infra": 0,
+      "pass_p005_count": 1,
+      "pass_p005_rate_pct": 100.0,
+      "cc_median": 0.8565616607666016,
+      "cc_values": [
+        0.8565616607666016
+      ],
+      "p_reg_values": [
+        0.005
+      ],
+      "d2_median": -0.03809370458196228,
+      "mean_pre_wall_s": 134.67,
+      "n_pre_wall_observed": 1,
+      "mean_p1_wall_s": 140.59,
+      "n_p1_wall_observed": 1,
+      "per_seed_models": [
+        {
+          "seed": 10335001,
+          "halves": [
+            {
+              "half_id": 0,
+              "selected_model": "harm_K2_M2_k8",
+              "size_mode": "size_informed_mass_kda",
+              "support_radius_px": 23.029,
+              "wall_s": 67.11,
+              "peak_vram_gib": 2.455,
+              "alignment_status": "aligned",
+              "real_frac_aligned": 0.99776,
+              "median_shift_px": 5.841,
+              "p90_shift_px": 10.321,
+              "class_mi_nats": 0.0023
+            },
+            {
+              "half_id": 1,
+              "selected_model": "harm_K2_M2_k8",
+              "size_mode": "size_informed_mass_kda",
+              "support_radius_px": 23.029,
+              "wall_s": 66.95,
+              "peak_vram_gib": 2.455,
+              "alignment_status": "aligned",
+              "real_frac_aligned": 0.99775,
+              "median_shift_px": 5.859,
+              "p90_shift_px": 10.339,
+              "class_mi_nats": 0.0004
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

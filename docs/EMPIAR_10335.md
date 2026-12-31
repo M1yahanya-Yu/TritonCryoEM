@@ -206,6 +206,26 @@ Invoke-WebRequest -Uri "https://files.rcsb.org/download/6J6K.pdb" -OutFile "$WOR
 
 In `phase3/postprocess/model/fit.json`, the measured map–model FSC 0.5 was **2.930 Å** and CC_mask was **0.807**. This check rasterizes the atoms with Gaussian smoothing (σ = 1 Å) and uses a binary mask at 5% of the simulated density maximum. Report this metric separately from the half-map FSC.
 
+## 7. Uncentered raw-particle Stage 0 → Phase 3 pipeline (20-seed `K=1` & `K=2`)
+
+To reconstruct directly from raw uncentered `EMPIAR-10335` boxes (`47.9%` of particles outside `±10 px`, zero STAR origins, Euler angles, external reference, or symmetry prior), use the marginal-likelihood polar-harmonic Stage 0 module ([`triton_cryoem/stage0_marginal_center.py`](../triton_cryoem/stage0_marginal_center.py)) and the uncentered benchmark suite under [`benchmarks/cryoem/uncentered10335/`](../benchmarks/cryoem/uncentered10335/run_20seed_k1_k2.py).
+
+```bash
+# 1. Verify CPU unit tests for polar-harmonic Stage 0 and K=2 Pass-2 6.0 A selection (no download needed)
+python -m pytest -q tests/test_stage0_marginal_center.py tests/test_uncentered10335_k2.py
+
+# 2. Run single-start (K=1) 20-seed panel (Seeds 10335101..10335120, scalar 52 kDa Stage 0 support prior)
+python -m benchmarks.cryoem.uncentered10335.run_20seed_k1_k2 --panel-dir "$WORK/panel_k1"
+
+# 3. Run two-start (K=2) 20-seed panel reusing Pilot A Stage 0 shifts and selecting by Pass-2 6.0 A C1 FSC
+python -m benchmarks.cryoem.uncentered10335.run_20seed_k1_k2 \
+    --two-start-from-pilot-a "$WORK/panel_k1" \
+    --panel-dir "$WORK/panel_k2"
+```
+
+- **Protocol invariants:** Each half-set is centered independently in Stage 0 via exact Gaussian marginal-likelihood selection across candidate polar-harmonic grids (`(K, M, k_max)`) and empirical-Bayes translation variances. Phase 2 runs two `C1` passes at `≤ 6.0 Å` (`SHELL_6A = 23`), selects the higher cross-half `FSC_6A` start (`A` vs. `B = A + 1000`, zero threshold), and screens 10 point groups (`C1`, `C2–C8`, `D2`, `D3`, `D4`) using only `≤ 6.0 Å` cross-half correlations (`gate = 0.10`) before Phase 2–3 refinement and locked rigid-body `6J6K` evaluation on `phase3/final.mrc`.
+- **Recorded 20-seed results (1× RX 9070 XT):** Single-start `K=1` reaches `12/20` (`60.0%`) blind `D2` discovery in `16m 20s` mean wall time (`980.1 s`/seed; [K=1 summary](../benchmarks/results/empiar10335_uncentered_20seed/summary_20seed_52kda_k1.json)). Two-start `K=2` reaches **`19/20` (`95.0%`)** blind `D2` discovery (`13` `+1` and `6` `−1` enantiomorphs) with median mask-corrected `FSC_0.143 = 2.574 Å` (IQR `0.047 Å`, span `2.564–2.649 Å`) and all-20 rigid `6J6K` `CC_mask` median `0.7842` in `24m 04s` mean wall time (`1,444.1 s`/seed, `2.43 GiB` peak VRAM, `8.56 MiB`/seed retained disk after automatic intermediate pruning; [K=2 summary](../benchmarks/results/empiar10335_uncentered_20seed/summary_20seed_52kda_k2.json)).
+
 ## Troubleshooting
 
 - **Checksum mismatch** — verify the original archive files and preserve their bytes. The downloader reuses verified files and refuses to overwrite a mismatched one.

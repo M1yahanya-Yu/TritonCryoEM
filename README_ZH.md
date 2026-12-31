@@ -12,7 +12,7 @@
 
 **纯 Python、免编译 C++ 的单颗粒冷冻电镜 GPU 算子库与端到端重构框架，原生支持 AMD ROCm、NVIDIA CUDA、Intel XPU 与 Apple Silicon Metal。**
 
-在 **≤ 4.1 GiB 显存**内完成 80S 核糖体全盲重构（**3.12 Å**，RX 9070 XT 48 分钟 / RTX 5090 21 分钟）、A 类 GPCR 膜蛋白（**3.58 Å**，34.5 分钟）与 52 kDa 链霉亲和素未居中全盲重构（**2.65 Å**，端到端 17 分钟，无先验发现 `D2` 对称性）；提供 RELION 3.0–5 桥接、跨四厂商严格伴随 PyTorch 自动微分与标准化 AI Agent JSON 接口（CryoAgentBench-8 上 **`pass@1` 提升 2.88×，API 成本降低 55.3%**）。
+在 **≤ 4.1 GiB 显存**内完成 80S 核糖体全盲重构（**3.12 Å**，RX 9070 XT 48 分钟 / RTX 5090 21 分钟）、A 类 GPCR 膜蛋白（**3.58 Å**，34.5 分钟）与 52 kDa 链霉亲和素未居中全盲重构（双起点 `K=2` 下 20 组随机种子 **`19/20` 盲锁 `D2`**，中位数 **2.57 Å**，单种子均耗 24.1 分钟）；提供 RELION 3.0–5 桥接、跨四厂商严格伴随 PyTorch 自动微分（含真实 GPCR 65° 缺锥与 80S 质量守恒连续输运 3DVA 验证）与标准化 AI Agent JSON 接口（CryoAgentBench-8 上 **`pass@1` 提升 2.88×，API 成本降低 55.3%**）。
 
 https://github.com/user-attachments/assets/9119e98e-e77c-4317-9235-103c42c84886
 
@@ -63,12 +63,12 @@ triton-cryoem-agent evaluate --half1 out/half1.mrc --half2 out/half2.mrc        
 |---|---|---|---:|---|
 | **80S 核糖体**（`EMPIAR-10028`） | 9.3 万颗粒，`C1`，白噪声全盲，单卡 RX 9070 XT | `47m 53s` · `4.08 GiB` | **3.12 Å**（刚体 `3J79+3J7A` `CC_mask 0.663`） | [docs/EMPIAR_10028_ZH.md](docs/EMPIAR_10028_ZH.md) |
 | **A 类 GPCR 膜蛋白**（`EMPIAR-10786`） | 6.0 万颗粒，`C1`，秩 5 胶束扣除 `Π_n`，HTTP 流式 | `34m 33s`* · `3.77 GiB` | **3.58 Å**（与 `EMD-24572` `CC_mask 0.848`） | [docs/EMPIAR_10786_ZH.md](docs/EMPIAR_10786_ZH.md) |
-| **52 kDa 链霉亲和素**（`EMPIAR-10335`） | 1.1 万未居中原图颗粒（`47.9% > ±10 px`），Stage 0B→P3，10 群无先验发现 `D2`（`≤ 6.0 Å`） | `17m 06s`† · `2.34 GiB` | **2.65 Å**（刚体 `6J6K CC_mask 0.807`，`FSC_0.5 2.93 Å`） | [验证图](figures/v020/fig_v023_10335_blind_pdb_validation.png) · [P1–P3 文档](docs/EMPIAR_10335_ZH.md) |
-| **三平台 80S 跨厂商复现** | 同一归档代码、0 内核改动：`9070 XT` / `5090` / `780M+CPU` | `48m` / `21m` / `12.7h` | **极差 0.010 Å**（`3.119–3.129 Å`） | [预印本 Fig. 6](paper/TritonCryoEM_v023_Preprint.pdf) |
-| **精确伴随可微算子**（`autograd.py`） | ROCm / CUDA / XPU / Metal；RTX 4090（`D=128, N=512`），65° 缺锥与去胶束 3DVA | `4.27 ms` · `220 MiB` | **CC 0.909 → 0.970** · **3DVA \|r\| 0.407 → 1.000** | [预印本 Fig. 7](paper/TritonCryoEM_v023_Preprint.pdf) |
-| **AI Agent 接口评测**（`CryoAgentBench-8`） | 4 个开源模型 × `K=3`（192 次配对运行，裸跑 vs. 工具辅助） | 提速 `1.68×` · 成本 `−55.3%` | **`pass@1`: 25.0% → 71.9%**（操作类 `95%`） | [预印本 Fig. 8](paper/TritonCryoEM_v023_Preprint.pdf) |
+| **52 kDa 链霉亲和素**（`EMPIAR-10335`） | 1.1 万未居中原图颗粒（`47.9% > ±10 px`），极坐标谐波 Stage 0→P3，20 种子双起点 `K=2`（`≤ 6.0 Å` 盲锁 `D2`） | `24m 04s`† · `2.43 GiB` | **2.57 Å** 中位（`19/20 D2`，`6J6K CC_mask 0.784`） | [物理图](figures/v020/fig_v023_10335_blind_pdb_validation.png) · [20 种子图](figures/v020/fig6_v023_10335_20seed_data_en.png) · [文档](docs/EMPIAR_10335_ZH.md) |
+| **三平台 80S 跨厂商复现** | 同一归档代码、0 内核改动：`9070 XT` / `5090` / `780M+CPU` | `48m` / `21m` / `12.7h` | **极差 0.010 Å**（`3.119–3.129 Å`） | [预印本](paper/TritonCryoEM_v023_Preprint.pdf) |
+| **精确伴随可微算子**（`autograd.py`） | ROCm / CUDA / XPU / Metal（`D ≤ 360`）；真实 GPCR 65° 缺锥、真实 80S 守恒输运 3DVA 与 `Π_n` 3DVA | GPCR `3.3s` · 算子 `4.27 ms` | **GPCR FSC_0.5: 10.1 → 7.1 Å** · **80S SV1 0.919** | [图示](figures/v020/fig7_v023_differentiable_en.png) · [结果 JSON](benchmarks/results/autograd_rtx4090_v023/fig7_real_gpcr_demo_a.json) |
+| **AI Agent 接口评测**（`CryoAgentBench-8`） | 4 个开源模型 × `K=3`（192 次配对运行，裸跑 vs. 工具辅助） | 提速 `1.68×` · 成本 `−55.3%` | **`pass@1`: 25.0% → 71.9%**（操作类 `95%`） | [预印本](paper/TritonCryoEM_v023_Preprint.pdf) |
 
-<sub>*纯计算耗时（含 Stage 0 + Phase 1 交接共 `35m 01s`）。†单卡 RX 9070 XT 端到端纯计算耗时（`Stage 0A+0B 141s`、`P1 C1 229s`、`P2 C1 6 Å 对称筛选 318s`、`P2 D2 258s`、`P3 80s`；零 STAR 平移/位姿/参考图/对称先验；128 次相位随机化 `FSC_true = 2.653 Å`，`MC95 [2.650, 2.655] Å`）；`v0.2.3` 归档的 `4 px` 合成平移扰动 P1–P3 复现流程（`2.64 Å`、`7m 29s`、`1.96 GiB`）仍保留在 [docs/EMPIAR_10335_ZH.md](docs/EMPIAR_10335_ZH.md)，极坐标谐波 Stage 0B 模块计划随下一版本发布。可微算子与 Agent 评测均为受控合成基准。重构密度图、半图与官方 wwPDB OneDep 报告归档于 Zenodo [`10.5281/zenodo.25140511`](https://doi.org/10.5281/zenodo.25140511)。完整 8 卡算子矩阵、wwPDB 质检表与原生 $1024^3$ 扩展测试见 [docs/V023_BENCHMARKS_AND_API_ZH.md](docs/V023_BENCHMARKS_AND_API_ZH.md) · [docs/BENCHMARK_REPORT_ZH.md](docs/BENCHMARK_REPORT_ZH.md) · [MULTI_GPU_MATRIX.md](benchmarks/results/MULTI_GPU_MATRIX.md)。</sub>
+<sub>*纯计算耗时（含 Stage 0 + Phase 1 交接共 `35m 01s`）。†单卡 RX 9070 XT 上 20 组配对种子（`101–120` vs. `1101–1120`）端到端平均纯计算耗时（`triton_cryoem/stage0_marginal_center.py` + `benchmarks/cryoem/uncentered10335/`，零 STAR 平移/位姿/参考图/对称先验，Stage 0 仅输入标量 `52 kDa` 分子量支撑半径）：共享 Stage 0 `159.9s`、双分支 Pass-2 `6.0 Å` `C1` 半图筛选（`P1 ~137s + Pass 1–2 ~287s`）及胜出分支完整精修与 `phase3/final.mrc` 刚体 `6J6K` 验证（`19/20 D2` 原生 `Corr. FSC_0.143` 中位数 `2.574 Å`、IQR `0.047 Å`、范围 `2.564–2.649 Å`；全 20 种子 `CC_mask` 中位数 `0.7842`、IQR `0.0015`；单起点 `K=1` 为 `12/20 D2`、均耗 `16m 20s`；详见 [20 种子汇总 JSON](benchmarks/results/empiar10335_uncentered_20seed/summary_20seed_52kda_k2.json)）。`4 px` 合成平移扰动 P1–P3 复现流程（`2.64 Å`、`7m 29s`、`1.96 GiB`）同步保留在 [docs/EMPIAR_10335_ZH.md](docs/EMPIAR_10335_ZH.md)。可微算子评测同时包含真实实验数据集（`EMPIAR-10786` 缺失锥与 `EMPIAR-10028` 80S 3DVA）与受控合成 `Π_n` 去胶束 3DVA 压力测试；`CryoAgentBench-8` 为受控固定输入测试集。重构密度图、半图与官方 wwPDB OneDep 报告归档于 Zenodo [`10.5281/zenodo.25140511`](https://doi.org/10.5281/zenodo.25140511)。完整 8 卡算子矩阵、wwPDB 质检表与原生 $1024^3$ 扩展测试见 [docs/V023_BENCHMARKS_AND_API_ZH.md](docs/V023_BENCHMARKS_AND_API_ZH.md) · [docs/BENCHMARK_REPORT_ZH.md](docs/BENCHMARK_REPORT_ZH.md) · [MULTI_GPU_MATRIX.md](benchmarks/results/MULTI_GPU_MATRIX.md)。</sub>
 
 <table>
   <tr>
@@ -76,10 +76,11 @@ triton-cryoem-agent evaluate --half1 out/half1.mrc --half2 out/half2.mrc        
     <td width="50%"><img src="figures/v020/fig_v023_gpcr_10786_blind_pdb_validation.png" alt="A 类 GPCR 3.58 Å"/><br/><sub><b>A 类 GPCR 膜蛋白（3.58 Å，34m 33s，3.77 GiB）</b> — 全盲秩 5 胶束扣除与未掩膜原图切片。</sub></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="figures/v020/fig_v023_10335_blind_pdb_validation.png" alt="52 kDa 链霉亲和素零先验全盲重构 2.65 Å"/><br/><sub><b>52 kDa 链霉亲和素（2.65 Å，17m 06s，2.34 GiB）</b> — 未居中原图颗粒零先验全盲重构（47.9% &gt; ±10 px）、≤ 6.0 Å 无先验 10 群发现 D2 与刚体 PDB 6J6K 验证（CC_mask 0.807，0 原子移动；B–C 子图采用仅用于显示的 4× 傅里叶插值等值网）。</sub></td>
+    <td width="50%"><img src="figures/v020/fig_v023_10335_blind_pdb_validation.png" alt="52 kDa 链霉亲和素零先验全盲重构 2.57 Å"/><br/><sub><b>52 kDa 链霉亲和素物理密度（中位 2.57 Å，Seed #103）</b> — 石墨烯原始微图与未居中颗粒（47.9% &gt; ±10 px）、盲重构 D2 四聚体及刚体 PDB 6J6K 芳香侧链验证（0 原子移动；仅显示用 4× 傅里叶插值）。</sub></td>
+    <td width="50%"><img src="figures/v020/fig6_v023_10335_20seed_data_en.png" alt="EMPIAR-10335 20 种子双起点统计"/><br/><sub><b>52 kDa 20 种子双起点机制（19/20 D2，95.0%）</b> — Pass-2 6.0 Å 半图 FSC 无阈值选优、+1/−1 对映体等价性（2.564–2.649 Å）、19 条 FSC 束带与 24.1 分钟/种子耗时分解。</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="paper/fig7_v023_differentiable_en.png" alt="精确伴随可微算子"/><br/><sub><b>精确伴随可微算子</b> — 65° 缺锥 L-BFGS（CC 0.970）与去胶束 3DVA（|r|=1.000）。</sub></td>
+    <td width="50%"><img src="figures/v020/fig7_v023_differentiable_en.png" alt="精确伴随可微算子"/><br/><sub><b>精确伴随可微算子</b> — 真实 GPCR 65° 缺锥 L-BFGS（FSC<sub>0.5</sub> 10.1 → 7.1 Å）、真实 80S 质量守恒连续输运 3DVA（SV1 0.919）、合成 Π<sub>n</sub> 3DVA（|r|=1.000）与 D=360 扩展。</sub></td>
     <td width="50%"><img src="paper/fig8_v023_agent_interface_en.png" alt="CryoAgentBench-8 评测"/><br/><sub><b>CryoAgentBench-8（192 次运行）</b> — pass@1 提升 2.88×（操作类 95%），成本下降 55.3%。</sub></td>
   </tr>
 </table>
@@ -158,9 +159,9 @@ loss.backward()  # 自动反传严格 Parseval 加权梯度至 volume_half_fft
 <summary><strong>当前边界与局限性（研究原型）</strong></summary>
 
 - **单类（$K=1$）精选颗粒栈起步**：基准实验均从已筛选颗粒栈开始，不包含运动校正、挑颗粒、CTF 估计、多类 `Class3D` 与多体精修（仍配合 RELION 或同类工具使用）。
-- **受控合成基准**：65° 缺锥 L-BFGS、去胶束 3DVA 与 `CryoAgentBench-8` 为具备精确真值的受控合成测试集。
+- **真实实验基准与受控合成测试并存**：可微 65° 缺锥 Huber-TV L-BFGS（`benchmarks/cryoem/run_gpcr_10786_missing_cone_autograd.py`）与质量守恒连续输运 3DVA（`benchmarks/cryoem/run_empiar10028_real_3dva.py`）已在真实 `EMPIAR-10786` 与 `EMPIAR-10028` 颗粒栈上完成双半集盲验证；`Π_n` 去胶束 3DVA 压力测试与 `CryoAgentBench-8` 则保持为具备精确真值的受控合成/固定夹具测试集。
 - **尚未与编译版 RELION 5 / cryoSPARC 直接比拼整流程耗时**：算子速度对照基线为分块 PyTorch、`warpem/torch-projectors`（`v0.13.1`）、原子散射 `V1` 及 `hipBLASLt`。
-- **~50 kDa 原图盲测 Stage 0B 代码待随下版合入**：面向未居中原始 EMPIAR-10335 颗粒（`47.9% > ±10 px`，零 STAR 平移/位姿/参考图/对称先验）的完整 Stage 0A+0B → Phase 1–3 流程已在单卡 RX 9070 XT 上达到 **2.65 Å**（`17m 06s`、`2.34 GiB`，`≤ 6.0 Å` 无先验发现 `D2`，刚体 `6J6K CC_mask = 0.807`）。`v0.2.3` 归档预印本与 `repro10335` 脚本保留 `4 px` 扰动 P1–P3 复现口径（`2.64 Å`、`7m 29s`），极坐标谐波 Stage 0B 模块与通用对称性筛选入口将在下一版本正式打包发布。
+- **未居中 ~50 kDa 小蛋白的标量分子量支撑半径先验**：边缘似然极坐标谐波 Stage 0（`triton_cryoem/stage0_marginal_center.py`）配合双起点 Pass-2 `6.0 Å` `C1` 半图筛选（`benchmarks/cryoem/uncentered10335/run_20seed_k1_k2.py`）在仅输入标量 `52 kDa` 分子量支撑先验（半径 `23.0 px`）下实现 `19/20`（`95.0%`）无先验锁定 `D2`、中位数 **2.57 Å**（均耗 `24m 04s`/种子、峰值显存 `2.43 GiB`；单起点 `K=1` 为 `12/20`、均耗 `16m 20s`/种子）。完全无分子量输入的 `D/4 = 32 px` 盒宽四分之一支撑在 52 kDa 石墨烯颗粒上会使 Phase 1 `6 Å` 半图相关从 `0.857` 降至 `0.742`，仍是开放研究方向；`4 px` 扰动 P1–P3 复现流程（`2.64 Å`、`7m 29s`）同步保留在 [docs/EMPIAR_10335_ZH.md](docs/EMPIAR_10335_ZH.md)。
 - **待补全流程基线**：Apple Metal 与 Intel XPU 已验证五档算子、可微自动微分、RELION 合成任务及 EMPIAR-10335 Phase 1；两平台上的完整 80S 端到端耗时、多卡实测加速比（49 项单测通过）以及核显 780M 在 L4 的驱动重置边界有待后续补齐。
 
 </details>

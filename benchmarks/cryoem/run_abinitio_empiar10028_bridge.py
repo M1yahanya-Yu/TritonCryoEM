@@ -16,7 +16,10 @@ import json
 import math
 import os
 from pathlib import Path
-import resource
+try:
+    import resource
+except ImportError:  # Windows has no POSIX resource module
+    resource = None
 import subprocess
 import sys
 import time
@@ -162,7 +165,10 @@ def reconstruct(args) -> None:
         'physical_field_of_view_A': field_of_view,
         'gpu': torch.cuda.get_device_name() if args.device == 'cuda' else None,
         'torch_version': torch.__version__, 'wall_seconds': elapsed,
-        'peak_process_rss_gib': resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20,
+        'peak_process_rss_gib': (
+            resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20
+            if resource is not None else None
+        ),
         'peak_gpu_allocated_gib': torch.cuda.max_memory_allocated() / 2**30 if args.device == 'cuda' else 0,
         'trajectory': result.trajectory, 'diagnostics': result.diagnostics,
         'oracle_access_during_reconstruction': False,

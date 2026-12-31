@@ -1,0 +1,256 @@
+{
+  "pm_2p0_sigma": {
+    "dataset": "EMPIAR-10028 80S Ribosome (v3 Operator-III conserved transport)",
+    "mode": 1,
+    "split_half_sv": 0.9194,
+    "endpoints": "traversal_mode_1_minus2s.mrc -> traversal_mode_1_plus2s.mrc",
+    "apix_A": 3.768749952316284,
+    "consensus_p97_thr": 0.31745,
+    "c_60s_xyz_A": [
+      216.59,
+      232.18,
+      275.12
+    ],
+    "moving_components": [
+      {
+        "n_vox": 12901,
+        "com_xyz_A": [
+          223.86,
+          330.29,
+          169.46
+        ],
+        "mean_vec_xyz_A": [
+          -6.819,
+          -6.076,
+          -4.63
+        ],
+        "mean_shift_A": 10.24,
+        "p90_shift_A": 17.14,
+        "local_rot_deg": 10.16,
+        "axis_xyz": [
+          0.3004,
+          0.5976,
+          -0.7434
+        ],
+        "mse_r2": 0.499,
+        "comp_id": 1,
+        "raw_vox": 8581,
+        "lever_arm_A": 72.2,
+        "equiv_swing_deg": 8.07
+      },
+      {
+        "n_vox": 4591,
+        "com_xyz_A": [
+          341.2,
+          294.67,
+          214.32
+        ],
+        "mean_vec_xyz_A": [
+          -2.143,
+          2.278,
+          2.08
+        ],
+        "mean_shift_A": 3.76,
+        "p90_shift_A": 4.36,
+        "local_rot_deg": 1.65,
+        "axis_xyz": [
+          -0.294,
+          0.551,
+          -0.781
+        ],
+        "mse_r2": 0.49,
+        "comp_id": 7,
+        "raw_vox": 2530,
+        "lever_arm_A": 76.0,
+        "equiv_swing_deg": 2.83
+      },
+      {
+        "n_vox": 1762,
+        "com_xyz_A": [
+          340.64,
+          216.29,
+          174.1
+        ],
+        "mean_vec_xyz_A": [
+          1.401,
+          6.324,
+          1.931
+        ],
+        "mean_shift_A": 6.76,
+        "p90_shift_A": 8.35,
+        "local_rot_deg": 5.82,
+        "axis_xyz": [
+          -0.2523,
+          0.359,
+          -0.8986
+        ],
+        "mse_r2": 0.68,
+        "comp_id": 4,
+        "raw_vox": 936,
+        "lever_arm_A": 80.4,
+        "equiv_swing_deg": 4.81
+      },
+      {
+        "n_vox": 1498,
+        "com_xyz_A": [
+          157.02,
+          247.31,
+          178.65
+        ],
+        "mean_vec_xyz_A": [
+          5.966,
+          4.059,
+          -2.753
+        ],
+        "mean_shift_A": 7.72,
+        "p90_shift_A": 11.02,
+        "local_rot_deg": 7.74,
+        "axis_xyz": [
+          -0.3374,
+          0.8283,
+          0.4473
+        ],
+        "mse_r2": 0.798,
+        "comp_id": 5,
+        "raw_vox": 842,
+        "lever_arm_A": 57.2,
+        "equiv_swing_deg": 7.69
+      }
+    ],
+    "stationary_60s_ctrl": {
+      "n_vox": 28312,
+      "com_xyz_A": [
+        218.51,
+        232.41,
+        272.73
+      ],
+      "mean_vec_xyz_A": [
+        0.019,
+        0.043,
+        -0.013
+      ],
+      "mean_shift_A": 0.05,
+      "p90_shift_A": 0.29,
+      "local_rot_deg": 0.17,
+      "axis_xyz": [
+        -0.1381,
+        -0.1006,
+        0.9853
+      ],
+      "mse_r2": 0.046
+    }
+  },
+  "pm_2p5_sigma": {
+    "z1_std": 15.3205,
+    "endpoints": "V0 - 2.5*sigma*dV1 -> V0 + 2.5*sigma*dV1",
+    "method": "Bounded L-BFGS-B local SE(3) (rotvec in [-0.35, 0.35] rad, shift in [-8, 8] vox, seeded from +-2.0s shift)",
+    "c_60s_xyz_A": [
+      216.59,
+      232.18,
+      275.12
+    ],
+    "moving_components": [
+      {
+        "n_vox": 13043,
+        "com_xyz_A": [
+          223.79,
+          330.26,
+          169.36
+        ],
+        "mean_vec_xyz_A": [
+          -8.303,
+          -7.636,
+          -5.92
+        ],
+        "mean_shift_A": 12.74,
+        "p90_shift_A": 20.64,
+        "local_rot_deg": 11.64,
+        "mse_r2": 0.597,
+        "comp_id": 1,
+        "raw_vox": 8748,
+        "lever_arm_A": 72.2,
+        "equiv_swing_deg": 10.01
+      },
+      {
+        "n_vox": 4662,
+        "com_xyz_A": [
+          341.09,
+          294.77,
+          214.4
+        ],
+        "mean_vec_xyz_A": [
+          -2.483,
+          2.668,
+          2.427
+        ],
+        "mean_shift_A": 4.38,
+        "p90_shift_A": 4.96,
+        "local_rot_deg": 1.63,
+        "mse_r2": 0.505,
+        "comp_id": 7,
+        "raw_vox": 2587,
+        "lever_arm_A": 76.0,
+        "equiv_swing_deg": 3.3
+      },
+      {
+        "n_vox": 1769,
+        "com_xyz_A": [
+          340.62,
+          216.37,
+          174.09
+        ],
+        "mean_vec_xyz_A": [
+          2.459,
+          8.12,
+          2.24
+        ],
+        "mean_shift_A": 8.77,
+        "p90_shift_A": 11.45,
+        "local_rot_deg": 8.87,
+        "mse_r2": 0.727,
+        "comp_id": 4,
+        "raw_vox": 947,
+        "lever_arm_A": 80.4,
+        "equiv_swing_deg": 6.23
+      },
+      {
+        "n_vox": 1525,
+        "com_xyz_A": [
+          157.25,
+          247.37,
+          178.62
+        ],
+        "mean_vec_xyz_A": [
+          7.178,
+          4.776,
+          -3.313
+        ],
+        "mean_shift_A": 9.24,
+        "p90_shift_A": 13.74,
+        "local_rot_deg": 10.08,
+        "mse_r2": 0.821,
+        "comp_id": 5,
+        "raw_vox": 857,
+        "lever_arm_A": 57.2,
+        "equiv_swing_deg": 9.18
+      }
+    ],
+    "stationary_60s_ctrl": {
+      "n_vox": 28312,
+      "com_xyz_A": [
+        218.51,
+        232.41,
+        272.73
+      ],
+      "mean_vec_xyz_A": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mean_shift_A": 0.0,
+      "p90_shift_A": 0.37,
+      "local_rot_deg": 0.22,
+      "mse_r2": 0.047
+    }
+  }
+}

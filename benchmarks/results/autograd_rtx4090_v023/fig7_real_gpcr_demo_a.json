@@ -1,0 +1,163 @@
+{
+  "dataset": "EMPIAR-10786 (NK1R-miniGs/q70 Class A GPCR)",
+  "device": "AMD Radeon RX 9070 XT",
+  "fov_A": 267.2,
+  "apix_A": 2.0875,
+  "D": 128,
+  "r_cut": 48,
+  "cone_deg": 25.0,
+  "eval_band_A": [
+    35.0,
+    7.5
+  ],
+  "demo_a": {
+    "sampling_design_note": "Half-1 dominant preferred side-view axis (<=25 deg, 65 deg missing cone, ~89 deg from 7-TM helix axis); Half-2 and aligned evaluation references opened strictly post-fit.",
+    "view_axis_v3": [
+      0.1548,
+      0.0312,
+      0.9875
+    ],
+    "angle_view_axis_to_7tm_deg": 89.07,
+    "recon_res_A": 5.5,
+    "eval_band_A": [
+      35.0,
+      7.5
+    ],
+    "huber_eps_blind": 0.003147,
+    "cone_pool_h1": 12156,
+    "n_train": 4096,
+    "h2_ref_ortho_cc_benchmark": 0.11851,
+    "wiener_h1_cv": [
+      {
+        "log10_weight": -3.0,
+        "lam_l2": 16009.931131688603,
+        "h1_ortho_cc": 0.05667
+      },
+      {
+        "log10_weight": -2.5,
+        "lam_l2": 50627.84755857313,
+        "h1_ortho_cc": 0.05814
+      },
+      {
+        "log10_weight": -2.0,
+        "lam_l2": 160099.311316886,
+        "h1_ortho_cc": 0.06046
+      },
+      {
+        "log10_weight": -1.5,
+        "lam_l2": 506278.4755857312,
+        "h1_ortho_cc": 0.063
+      },
+      {
+        "log10_weight": -1.0,
+        "lam_l2": 1600993.1131688603,
+        "h1_ortho_cc": 0.06501
+      },
+      {
+        "log10_weight": -0.5,
+        "lam_l2": 5062784.755857313,
+        "h1_ortho_cc": 0.06594
+      },
+      {
+        "log10_weight": 0.0,
+        "lam_l2": 16009931.131688602,
+        "h1_ortho_cc": 0.06498
+      }
+    ],
+    "tv_h1_cv": [
+      {
+        "log10_weight": -3.0,
+        "lam_tv": 369.69964625379833,
+        "h1_ortho_cc": 0.05673
+      },
+      {
+        "log10_weight": -2.5,
+        "lam_tv": 1169.092932320539,
+        "h1_ortho_cc": 0.05771
+      },
+      {
+        "log10_weight": -2.0,
+        "lam_tv": 3696.9964625379835,
+        "h1_ortho_cc": 0.05993
+      },
+      {
+        "log10_weight": -1.5,
+        "lam_tv": 11690.929323205388,
+        "h1_ortho_cc": 0.06409
+      },
+      {
+        "log10_weight": -1.0,
+        "lam_tv": 36969.964625379835,
+        "h1_ortho_cc": 0.07188
+      },
+      {
+        "log10_weight": -0.5,
+        "lam_tv": 116909.2932320539,
+        "h1_ortho_cc": 0.07387
+      },
+      {
+        "log10_weight": 0.0,
+        "lam_tv": 369699.64625379833,
+        "h1_ortho_cc": 0.07126
+      }
+    ],
+    "wiener_exactW": {
+      "wall_s": 2.201,
+      "peak_alloc_mib": 1185.01,
+      "closure_evals": 22,
+      "init_loss": 142550.030995,
+      "final_loss": 142381.225034,
+      "cc_map_mask_vs_half2": 0.6139,
+      "cc_prot_mask_vs_half2": 0.4891,
+      "cc_heldout_h2_ortho": 0.06487,
+      "mean_cone_fsc": -0.0056,
+      "mean_samp_fsc": 0.7898,
+      "mean_all_fsc": 0.5494,
+      "valid_cone_shells": 29,
+      "res05_cone_A": null,
+      "res05_all_A": 10.094,
+      "cc_map_mask_vs_emd24572": 0.5855,
+      "cc_prot_mask_vs_emd24572": 0.361
+    },
+    "csr_fp32": {
+      "wall_s": 3.3,
+      "peak_alloc_mib": 1245.66,
+      "closure_evals": 37,
+      "init_loss": 142550.030995,
+      "final_loss": 142053.729548,
+      "cc_map_mask_vs_half2": 0.6929,
+      "cc_prot_mask_vs_half2": 0.4894,
+      "cc_heldout_h2_ortho": 0.07334,
+      "mean_cone_fsc": 0.2669,
+      "mean_samp_fsc": 0.9329,
+      "mean_all_fsc": 0.7039,
+      "valid_cone_shells": 29,
+      "res05_cone_A": 55.825,
+      "res05_all_A": 7.065,
+      "cc_map_mask_vs_emd24572": 0.6441,
+      "cc_prot_mask_vs_emd24572": 0.3682
+    },
+    "op8_fp64": {
+      "wall_s": 3.9,
+      "peak_alloc_mib": 1267.25,
+      "closure_evals": 37,
+      "init_loss": 142550.030995,
+      "final_loss": 142053.763027,
+      "cc_map_mask_vs_half2": 0.6927,
+      "cc_prot_mask_vs_half2": 0.4896,
+      "cc_heldout_h2_ortho": 0.07334,
+      "mean_cone_fsc": 0.267,
+      "mean_samp_fsc": 0.9329,
+      "mean_all_fsc": 0.7039,
+      "valid_cone_shells": 29,
+      "res05_cone_A": 55.86,
+      "res05_all_A": 7.066,
+      "cc_map_mask_vs_emd24572": 0.6439,
+      "cc_prot_mask_vs_emd24572": 0.3682
+    }
+  },
+  "recomputed_note": {
+    "wiener_exactW_cpu_mean_cone_fsc": 0.00303,
+    "wiener_exactW_gpu_mean_cone_fsc": -0.0029
+  }
+}

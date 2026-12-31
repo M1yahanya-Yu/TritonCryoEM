@@ -1,0 +1,371 @@
+{
+  "apix_orig_A": 3.768749952316284,
+  "apix_2x_A": 1.884374976158142,
+  "D_orig": 128,
+  "D_2x": 256,
+  "consensus_thresholds": {
+    "p96.5": 0.24512,
+    "p97.0": 0.31745,
+    "p97.5": 0.39289
+  },
+  "diff_calibration": {
+    "mode1": {
+      "surf_voxels": 113640,
+      "abs_diff_p90": 0.2598,
+      "abs_diff_p95": 0.3418,
+      "abs_diff_p98": 0.4274,
+      "abs_diff_p99": 0.4807,
+      "com_xyz_A": [
+        241.36,
+        252.896,
+        236.337
+      ],
+      "span_xyz_A": [
+        265.7,
+        261.93,
+        280.77
+      ]
+    },
+    "mode2": {
+      "surf_voxels": 113590,
+      "abs_diff_p90": 0.1754,
+      "abs_diff_p95": 0.2278,
+      "abs_diff_p98": 0.2985,
+      "abs_diff_p99": 0.3451,
+      "com_xyz_A": [
+        240.281,
+        252.081,
+        238.03
+      ],
+      "span_xyz_A": [
+        260.04,
+        261.93,
+        282.66
+      ]
+    }
+  },
+  "v3_transport": {
+    "dataset": "EMPIAR-10028 (80S Ribosome, blind Track 1B poses)",
+    "device": "AMD Radeon RX 9070 XT",
+    "n_half1": 46705,
+    "n_half2": 46691,
+    "res_A": 12.0,
+    "r_cut": 40,
+    "k_modes": 4,
+    "exact_marginal_nll_tau": 1.0,
+    "micelle_deflation": false,
+    "per_particle_scale_proj": true,
+    "self_half_otsu_mask": true,
+    "conserved_transport_mode": true,
+    "transport_velocity_r_u": 20,
+    "precomputed_disk_ctf": true,
+    "scale_proj_diag": {
+      "h1": {
+        "alpha_median": 1.3377,
+        "alpha_iqr": [
+          1.2451,
+          1.4154
+        ],
+        "alpha_nonpos_count": 0,
+        "whitened_residual_energy_removed_frac": 0.00417
+      },
+      "h2": {
+        "alpha_median": 1.3484,
+        "alpha_iqr": [
+          1.2516,
+          1.4282
+        ],
+        "alpha_nonpos_count": 0,
+        "whitened_residual_energy_removed_frac": 0.00439
+      }
+    },
+    "self_mask_diag": {
+      "h1": {
+        "otsu_thresh": 0.272987,
+        "raw_voxel_fraction": 0.0364,
+        "dilated_voxel_fraction": 0.0772,
+        "dilation_radius_px": 3.1841
+      },
+      "h2": {
+        "otsu_thresh": 0.270426,
+        "raw_voxel_fraction": 0.0366,
+        "dilated_voxel_fraction": 0.0772,
+        "dilation_radius_px": 3.1841
+      },
+      "iou_h1_h2": 0.9925,
+      "iou_vs_eval_mask": [
+        0.9263,
+        0.926
+      ]
+    },
+    "stats_h1": {
+      "wall_s": 81.046,
+      "peak_alloc_mib": 8765.21,
+      "closure_evals": 38,
+      "init_nll": 2512.2042,
+      "final_nll": 2509.3774
+    },
+    "stats_h2": {
+      "wall_s": 76.239,
+      "peak_alloc_mib": 8797.93,
+      "closure_evals": 39,
+      "init_nll": 2512.222,
+      "final_nll": 2509.4357
+    },
+    "mask_voxel_fraction": 0.0721,
+    "energy_frac_in_eval_mask": [
+      0.9677,
+      0.969
+    ],
+    "energy_density_ratio_in_over_out_eval_mask": [
+      386.029,
+      402.514
+    ],
+    "mode_localization_is_unmasked_spontaneous": false,
+    "canonical_mode_cosine_with_consensus_12A": [
+      -0.0241,
+      0.0041,
+      -0.0114,
+      -0.0015
+    ],
+    "canonical_mode_se3_rigid_r2": [
+      0.009,
+      0.0086,
+      0.0071,
+      0.0109
+    ],
+    "canonical_mode_rel_net_mass": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "numerical_rank_mask_h1_h2": [
+      4,
+      4
+    ],
+    "numerical_rank_fullbox_h1_h2": [
+      4,
+      4
+    ],
+    "perm_null_4reps_mask_ranks": [
+      4,
+      4,
+      4,
+      4
+    ],
+    "split_half_mask_sv": [
+      0.9194,
+      0.8704,
+      0.7702,
+      0.1634
+    ],
+    "split_half_fullbox_sv": [
+      0.9194,
+      0.8715,
+      0.7732,
+      0.1621
+    ],
+    "perm_null_4reps_mask_sv": [
+      [
+        0.029,
+        0.0169,
+        0.0112,
+        0.0029
+      ],
+      [
+        0.0419,
+        0.033,
+        0.0176,
+        0.0083
+      ],
+      [
+        0.0441,
+        0.0306,
+        0.016,
+        0.0023
+      ],
+      [
+        0.0482,
+        0.0268,
+        0.0158,
+        0.0019
+      ]
+    ],
+    "perm_null_mask_sv_mean": [
+      0.0408,
+      0.0268,
+      0.0152,
+      0.0039
+    ],
+    "z1_post_mean_canonical_std": [
+      15.3205,
+      10.5726,
+      11.411,
+      9.6049
+    ],
+    "total_wall_s": 497.21
+  },
+  "v2_opt": {
+    "dataset": "EMPIAR-10028 (80S Ribosome, blind Track 1B poses)",
+    "device": "AMD Radeon RX 9070 XT",
+    "n_half1": 46705,
+    "n_half2": 46691,
+    "res_A": 12.0,
+    "r_cut": 40,
+    "k_modes": 4,
+    "exact_marginal_nll_tau": 1.0,
+    "micelle_deflation": false,
+    "per_particle_scale_proj": true,
+    "self_half_otsu_mask": true,
+    "conserved_transport_mode": false,
+    "transport_velocity_r_u": null,
+    "precomputed_disk_ctf": true,
+    "scale_proj_diag": {
+      "h1": {
+        "alpha_median": 1.3377,
+        "alpha_iqr": [
+          1.2451,
+          1.4154
+        ],
+        "alpha_nonpos_count": 0,
+        "whitened_residual_energy_removed_frac": 0.00417
+      },
+      "h2": {
+        "alpha_median": 1.3484,
+        "alpha_iqr": [
+          1.2516,
+          1.4282
+        ],
+        "alpha_nonpos_count": 0,
+        "whitened_residual_energy_removed_frac": 0.00439
+      }
+    },
+    "self_mask_diag": {
+      "h1": {
+        "otsu_thresh": 0.272987,
+        "raw_voxel_fraction": 0.0364,
+        "dilated_voxel_fraction": 0.0772,
+        "dilation_radius_px": 3.1841
+      },
+      "h2": {
+        "otsu_thresh": 0.270426,
+        "raw_voxel_fraction": 0.0366,
+        "dilated_voxel_fraction": 0.0772,
+        "dilation_radius_px": 3.1841
+      },
+      "iou_h1_h2": 0.9925,
+      "iou_vs_eval_mask": [
+        0.9263,
+        0.926
+      ]
+    },
+    "stats_h1": {
+      "wall_s": 74.684,
+      "peak_alloc_mib": 5962.49,
+      "closure_evals": 39,
+      "init_nll": 2512.217,
+      "final_nll": 2506.1079
+    },
+    "stats_h2": {
+      "wall_s": 69.191,
+      "peak_alloc_mib": 5993.99,
+      "closure_evals": 39,
+      "init_nll": 2512.218,
+      "final_nll": 2506.2369
+    },
+    "mask_voxel_fraction": 0.0721,
+    "energy_frac_in_eval_mask": [
+      0.8963,
+      0.9009
+    ],
+    "energy_density_ratio_in_over_out_eval_mask": [
+      111.271,
+      117.037
+    ],
+    "mode_localization_is_unmasked_spontaneous": false,
+    "canonical_mode_cosine_with_consensus_12A": [
+      -0.2038,
+      -0.1741,
+      -0.0435,
+      0.0459
+    ],
+    "canonical_mode_se3_rigid_r2": [
+      0.0004,
+      0.0115,
+      0.0056,
+      0.0021
+    ],
+    "canonical_mode_rel_net_mass": [
+      0.299669,
+      0.219666,
+      0.07617,
+      0.029757
+    ],
+    "numerical_rank_mask_h1_h2": [
+      4,
+      4
+    ],
+    "numerical_rank_fullbox_h1_h2": [
+      4,
+      4
+    ],
+    "perm_null_4reps_mask_ranks": [
+      4,
+      4,
+      4,
+      4
+    ],
+    "split_half_mask_sv": [
+      0.9651,
+      0.8784,
+      0.745,
+      0.419
+    ],
+    "split_half_fullbox_sv": [
+      0.9513,
+      0.8375,
+      0.6872,
+      0.3631
+    ],
+    "perm_null_4reps_mask_sv": [
+      [
+        0.0282,
+        0.0201,
+        0.0095,
+        0.0023
+      ],
+      [
+        0.0313,
+        0.0242,
+        0.0069,
+        0.0031
+      ],
+      [
+        0.0246,
+        0.0195,
+        0.0088,
+        0.0015
+      ],
+      [
+        0.0206,
+        0.0096,
+        0.007,
+        0.0044
+      ]
+    ],
+    "perm_null_mask_sv_mean": [
+      0.0262,
+      0.0183,
+      0.008,
+      0.0028
+    ],
+    "z1_post_mean_canonical_std": [
+      16.1589,
+      22.0357,
+      16.5605,
+      14.2089
+    ],
+    "total_wall_s": 447.41
+  }
+}

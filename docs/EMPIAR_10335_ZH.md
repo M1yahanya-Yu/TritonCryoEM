@@ -189,6 +189,26 @@ Invoke-WebRequest -Uri "https://files.rcsb.org/download/6J6K.pdb" -OutFile "$WOR
 
 上述两组命令分别适用于 Bash 和 PowerShell，只需运行一组。在 `phase3/postprocess/model/fit.json` 中，本次地图—模型 FSC₀.₅ 为 **2.930 Å**，CC_mask 为 **0.807**。该核验将原子坐标光栅化并以 σ = 1 Å 的高斯核平滑，使用模拟密度峰值 5% 的二值掩膜，指标与半图 FSC 分开报告。
 
+## 7. 未居中原图颗粒 Stage 0 → Phase 3 全盲流程（20 种子 `K=1` 与 `K=2`）
+
+若不读取 STAR 平移原点、位姿、外部参考图或对称先验，直接从 `47.9%` 超出 `±10 px` 的原始提取框启动端到端重构，可使用边缘似然极坐标谐波 Stage 0 模块（[`triton_cryoem/stage0_marginal_center.py`](../triton_cryoem/stage0_marginal_center.py)）与 [`benchmarks/cryoem/uncentered10335/`](../benchmarks/cryoem/uncentered10335/run_20seed_k1_k2.py) 批处理入口：
+
+```bash
+# 1. 运行极坐标谐波 Stage 0 与双起点 Pass-2 6.0 A 选优的纯 CPU 单测（无需下载数据）
+python -m pytest -q tests/test_stage0_marginal_center.py tests/test_uncentered10335_k2.py
+
+# 2. 运行单起点（K=1）20 种子实验（Seeds 10335101..10335120，Stage 0 输入标量 52 kDa 支撑先验）
+python -m benchmarks.cryoem.uncentered10335.run_20seed_k1_k2 --panel-dir "$WORK/panel_k1"
+
+# 3. 复用 Pilot A 的 Stage 0 位移并按 Pass-2 6.0 A C1 半图 FSC 无阈值选优，运行双起点（K=2）20 种子实验
+python -m benchmarks.cryoem.uncentered10335.run_20seed_k1_k2 \
+    --two-start-from-pilot-a "$WORK/panel_k1" \
+    --panel-dir "$WORK/panel_k2"
+```
+
+- **盲测隔离规则**：两个金标准半集在 Stage 0 内完全独立拟合，通过精确高斯边缘似然在候选极坐标谐波网格（`(K, M, k_max)`）与经验贝叶斯位移方差间自动选模；Phase 2 先在 `≤ 6.0 Å`（`SHELL_6A = 23`）跑两轮纯 `C1`，按跨半集 `FSC_6A` 无阈值选出胜出起点（`A` vs. `B = A + 1000`），仅用 `≤ 6.0 Å` 跨半集相关（门限 `0.10`）在 10 个候选点群（`C1`、`C2–C8`、`D2`、`D3`、`D4`）中盲筛对称群，最后在 `phase3/final.mrc` 上统一做刚体 `6J6K` 核验。
+- **单卡 RX 9070 XT 20 种子实测结果**：单起点 `K=1` 为 `12/20`（`60.0%`）盲锁 `D2`，单种子平均耗时 `16 分 20 秒`（`980.1 s`；[K=1 汇总](../benchmarks/results/empiar10335_uncentered_20seed/summary_20seed_52kda_k1.json)）。双起点 `K=2` 达到 **`19/20`（`95.0%`）** 盲锁 `D2`（`+1` 手性 13 个、`−1` 手性 6 个），原生掩膜校正 `FSC_0.143` 中位数 **2.574 Å**（IQR `0.047 Å`，全宽 `2.564–2.649 Å`），全 20 种子刚体 `6J6K` `CC_mask` 中位数 `0.7842`，单种子平均总耗时 `24 分 04 秒`（`1,444.1 s`，峰值显存 `2.43 GiB`，自动清理中间文件后每种子仅占磁盘 `8.56 MiB`；[K=2 汇总](../benchmarks/results/empiar10335_uncentered_20seed/summary_20seed_52kda_k2.json)）。
+
 ## 常见问题
 
 - **校验失败**　检查栈和 STAR 是否来自同一次归档，保留原始字节。下载器会复用校验通过的文件，拒绝覆盖校验失败的文件。
