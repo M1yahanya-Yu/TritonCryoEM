@@ -1,8 +1,8 @@
 # TritonCryoEM (`v0.2.4`) —— 中文说明文档
 
-**[English README](README.md) | 中文文档 | [论文预印本 PDF (v0.2.3)](paper/TritonCryoEM_v023_Preprint.pdf) | [完整基准与 API](docs/V023_BENCHMARKS_AND_API_ZH.md) | [RELION 桥接指南](docs/RELION_BRIDGE_ZH.md) | [AI Agent 指南 (AGENTS.md)](AGENTS.md) | [路线图](docs/ROADMAP_ZH.md)**
+**[English README](README.md) | 中文文档 | [论文预印本 PDF (v0.2.4)](paper/TritonCryoEM_Preprint.pdf) | [完整基准与 API](docs/V023_BENCHMARKS_AND_API_ZH.md) | [RELION 桥接指南](docs/RELION_BRIDGE_ZH.md) | [AI Agent 指南 (AGENTS.md)](AGENTS.md) | [路线图](docs/ROADMAP_ZH.md)**
 
-[![预印本 PDF](https://img.shields.io/badge/%E9%A2%84%E5%8D%B0%E6%9C%AC_PDF-v0.2.3-8B1E3F.svg)](paper/TritonCryoEM_v023_Preprint.pdf)
+[![预印本 PDF](https://img.shields.io/badge/%E9%A2%84%E5%8D%B0%E6%9C%AC_PDF-v0.2.4-8B1E3F.svg)](paper/TritonCryoEM_Preprint.pdf)
 [![Version 0.2.4](https://img.shields.io/badge/version-0.2.4-2E6A9B.svg)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-004B87.svg)](LICENSE)
 [![代码 DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25093950.svg)](https://doi.org/10.5281/zenodo.25093950)
@@ -64,9 +64,9 @@ triton-cryoem-agent evaluate --half1 out/half1.mrc --half2 out/half2.mrc        
 | **80S 核糖体**（`EMPIAR-10028`） | 9.3 万颗粒，`C1`，白噪声全盲，单卡 RX 9070 XT | `47m 53s` · `4.08 GiB` | **3.12 Å**（刚体 `3J79+3J7A` `CC_mask 0.663`） | [docs/EMPIAR_10028_ZH.md](docs/EMPIAR_10028_ZH.md) |
 | **A 类 GPCR 膜蛋白**（`EMPIAR-10786`） | 6.0 万颗粒，`C1`，秩 5 胶束扣除 `Π_n`，HTTP 流式 | `34m 33s`* · `3.77 GiB` | **3.58 Å**（与 `EMD-24572` `CC_mask 0.848`） | [docs/EMPIAR_10786_ZH.md](docs/EMPIAR_10786_ZH.md) |
 | **52 kDa 链霉亲和素**（`EMPIAR-10335`） | 1.1 万未居中原图颗粒（`47.9% > ±10 px`），极坐标谐波 Stage 0→P3，20 种子双起点 `K=2`（`≤ 6.0 Å` 盲锁 `D2`） | `24m 04s`† · `2.43 GiB` | **2.57 Å** 中位（`19/20 D2`，`6J6K CC_mask 0.784`） | [物理图](figures/v020/fig_v023_10335_blind_pdb_validation.png) · [20 种子图](figures/v020/fig6_v023_10335_20seed_data_en.png) · [文档](docs/EMPIAR_10335_ZH.md) |
-| **三平台 80S 跨厂商复现** | 同一归档代码、0 内核改动：`9070 XT` / `5090` / `780M+CPU` | `48m` / `21m` / `12.7h` | **极差 0.010 Å**（`3.119–3.129 Å`） | [预印本](paper/TritonCryoEM_v023_Preprint.pdf) |
+| **三平台 80S 跨厂商复现** | 同一归档代码、0 内核改动：`9070 XT` / `5090` / `780M+CPU` | `48m` / `21m` / `12.7h` | **极差 0.010 Å**（`3.119–3.129 Å`） | [预印本](paper/TritonCryoEM_Preprint.pdf) |
 | **精确伴随可微算子**（`autograd.py`） | ROCm / CUDA / XPU / Metal（`D ≤ 360`）；真实 GPCR 65° 缺锥、真实 80S 守恒输运 3DVA 与 `Π_n` 3DVA | GPCR `3.3s` · 算子 `4.27 ms` | **GPCR FSC_0.5: 10.1 → 7.1 Å** · **80S SV1 0.919** | [图示](figures/v020/fig7_v023_differentiable_en.png) · [结果 JSON](benchmarks/results/autograd_rtx4090_v023/fig7_real_gpcr_demo_a.json) |
-| **AI Agent 接口评测**（`CryoAgentBench-8`） | 4 个开源模型 × `K=3`（192 次配对运行，裸跑 vs. 工具辅助） | 提速 `1.68×` · 成本 `−55.3%` | **`pass@1`: 25.0% → 71.9%**（操作类 `95%`） | [预印本](paper/TritonCryoEM_v023_Preprint.pdf) |
+| **AI Agent 接口评测**（`CryoAgentBench-8`） | 4 个开源模型 × `K=3`（192 次配对运行，裸跑 vs. 工具辅助） | 提速 `1.68×` · 成本 `−55.3%` | **`pass@1`: 25.0% → 71.9%**（操作类 `95%`） | [预印本](paper/TritonCryoEM_Preprint.pdf) |
 
 <sub>*纯计算耗时（含 Stage 0 + Phase 1 交接共 `35m 01s`）。†单卡 RX 9070 XT 上 20 组配对种子（`101–120` vs. `1101–1120`）端到端平均纯计算耗时（`triton_cryoem/stage0_marginal_center.py` + `benchmarks/cryoem/uncentered10335/`，零 STAR 平移/位姿/参考图/对称先验，Stage 0 仅输入标量 `52 kDa` 分子量支撑半径）：共享 Stage 0 `159.9s`、双分支 Pass-2 `6.0 Å` `C1` 半图筛选（`P1 ~137s + Pass 1–2 ~287s`）及胜出分支完整精修与 `phase3/final.mrc` 刚体 `6J6K` 验证（`19/20 D2` 原生 `Corr. FSC_0.143` 中位数 `2.574 Å`、IQR `0.047 Å`、范围 `2.564–2.649 Å`；全 20 种子原始未掩膜 `FSC_0.143` 中位数 `2.841 Å`、IQR `0.007 Å`；全 20 种子 `CC_mask` 中位数 `0.7842`、IQR `0.0015`；单起点 `K=1` 为 `12/20 D2`、均耗 `16m 20s`；详见 [20 种子汇总 JSON](benchmarks/results/empiar10335_uncentered_20seed/summary_20seed_52kda_k2.json)）。`4 px` 合成平移扰动 P1–P3 复现流程（`2.64 Å`、`7m 29s`、`1.96 GiB`）同步保留在 [docs/EMPIAR_10335_ZH.md](docs/EMPIAR_10335_ZH.md)。可微算子评测同时包含真实实验数据集（`EMPIAR-10786` 缺失锥与 `EMPIAR-10028` 80S 3DVA）与受控合成 `Π_n` 去胶束 3DVA 压力测试；`CryoAgentBench-8` 为受控固定输入测试集。重构密度图、半图与官方 wwPDB OneDep 报告归档于 Zenodo [`10.5281/zenodo.25140511`](https://doi.org/10.5281/zenodo.25140511)。完整 8 卡算子矩阵、wwPDB 质检表与原生 $1024^3$ 扩展测试见 [docs/V023_BENCHMARKS_AND_API_ZH.md](docs/V023_BENCHMARKS_AND_API_ZH.md) · [docs/BENCHMARK_REPORT_ZH.md](docs/BENCHMARK_REPORT_ZH.md) · [MULTI_GPU_MATRIX.md](benchmarks/results/MULTI_GPU_MATRIX.md)。</sub>
 
