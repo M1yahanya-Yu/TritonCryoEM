@@ -2,13 +2,13 @@
 
 **[English (RELION_BRIDGE.md)](RELION_BRIDGE.md) | 中文版 | [活跃算子文档](V023_ACTIVE_OPERATORS_ZH.md) | [算子选型指南](OPERATOR_SELECTION_GUIDE_ZH.md) | [返回中文主页](../README_ZH.md) | [文档索引](README.md)**
 
-`triton-cryoem-relion` 是面向标准 RELION 项目（支持 `data_images` 或 `data_optics` + `data_particles` 格式 `.star` 与 `.mrcs` 颗粒栈）的零 C++ 编译桥接程序，完整接入了 TritonCryoEM `v0.2.3` 活跃算子集，可在 AMD ROCm、NVIDIA CUDA 与 CPU 上无缝运行。
+`triton-cryoem-relion` 是面向标准 RELION 项目（支持 `data_images` 或 `data_optics` + `data_particles` 格式 `.star` 与 `.mrcs` 颗粒栈）的零 C++ 编译桥接程序，完整接入了 TritonCryoEM `v0.2.4` 活跃算子集，可在 AMD ROCm、NVIDIA CUDA 与 CPU 上无缝运行。
 
 ---
 
 ## 1. 支持的工作流总览
 
-| 模式 / 入口 | 对应 `v0.2.3` 阶段与活跃算子 | 核心输出文件 |
+| 模式 / 入口 | 对应 `v0.2.4` 阶段与活跃算子 | 核心输出文件 |
 |---|---|---|
 | `--mode class2d` | **Stage 0**（Op-2 解析初始化 `ShiftProposalCNN` + Op-1 半角 `PolarClass2DNormal`、谐波复用、后验规范定心与胶束谱诊断） | `run_classes.mrcs`、`run_data.star`（含 `_rlnClassNumber`、`_rlnAnglePsi` 与更新后平移原点）、`class2d_summary.json` |
 | `--mode abinitio` | **Phase 1**（白噪声零先验三维初模、Op-3 `coarse_search_method`、可选频域递进 `--abinitio_stage_boxes`） | `run_class001.mrc`、`run_data.star`、`abinitio_summary.json` |

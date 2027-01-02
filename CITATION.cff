@@ -1,22 +1,25 @@
 cff-version: 1.2.0
-title: "TritonCryoEM: Cross-Platform Pure-Python Triton & Metal GPU Operators, Differentiable Primitives, and RELION Integration for Single-Particle Cryo-EM"
+title: "TritonCryoEM: Vendor-Neutral, Differentiable Python GPU Operators for Low-Memory Single-Particle Cryo-EM"
 message: "If you use TritonCryoEM in your research or software, please cite it using the metadata below."
 type: software
-version: 0.2.3
+version: 0.2.4
 doi: "10.5281/zenodo.25093950"
-date-released: "2026-12-21"
+date-released: "2027-01-02"
 license: MIT
 repository-code: "https://github.com/M1yahanya-Yu/TritonCryoEM"
 authors:
   - given-names: "Gongyu"
     family-names: "Liu"
-    affiliation: "Independent Researcher, Beijing, China"
+    affiliation: "Department of Chemical Engineering, Tsinghua University, Beijing, China"
     orcid: "https://orcid.org/0009-0003-3700-0290"
-    email: "m1yahanya.yu@gmail.com"
   - given-names: "Ziyang"
     family-names: "Zhang"
     affiliation: "Independent Researcher, Shenzhen, China"
     orcid: "https://orcid.org/0009-0005-4728-923X"
+  - given-names: "Diannan"
+    family-names: "Lu"
+    affiliation: "Department of Chemical Engineering, Tsinghua University, Beijing, China"
+    email: "ludiannan@tsinghua.edu.cn"
 keywords:
   - cryo-EM
   - 3D Fourier reconstruction

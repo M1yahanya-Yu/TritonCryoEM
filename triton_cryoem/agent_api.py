@@ -29,7 +29,7 @@ from typing import Any
 from ._particle_inputs import ImageKey, StackResolver, particle_table
 from ._star import integer, read_star
 
-__version__ = "0.2.3"
+__version__ = "0.2.4"
 
 _VALID_MODES = ("class2d", "abinitio", "global", "reconstruct", "refine", "blind")
 

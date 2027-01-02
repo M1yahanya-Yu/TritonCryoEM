@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "package": "triton-cryoem",
-  "package_version": "0.2.3",
+  "package_version": "0.2.4",
   "cli_entrypoint": "triton-cryoem-agent",
   "invocation_pattern": "triton-cryoem-agent <cli_subcommand> --args-json '<json_object>'",
   "python_module": "triton_cryoem.agent_api",

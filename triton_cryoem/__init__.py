@@ -7,7 +7,7 @@ _HAS_TORCH = _importlib_util.find_spec("torch") is not None
 _HAS_TRITON = _HAS_TORCH and _importlib_util.find_spec("triton") is not None
 _IS_DARWIN_METAL = _HAS_TORCH and _sys.platform == "darwin"
 _HAS_KERNEL_BACKEND = _HAS_TRITON or _IS_DARWIN_METAL
-__version__ = "0.2.3"
+__version__ = "0.2.4"
 
 from .agent_api import (
     audit_star_integrity,

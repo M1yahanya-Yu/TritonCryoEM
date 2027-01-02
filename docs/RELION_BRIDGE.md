@@ -2,13 +2,13 @@
 
 **English | [中文版 (RELION_BRIDGE_ZH.md)](RELION_BRIDGE_ZH.md) | [Active Operators](V023_ACTIVE_OPERATORS.md) | [Operator Selection Guide](OPERATOR_SELECTION_GUIDE.md) | [Back to English README](../README.md) | [Docs Index](README.md)**
 
-`triton-cryoem-relion` is a zero-C++-compilation bridge between standard RELION projects (`data_images` or `data_optics` + `data_particles` `.star` files and `.mrcs` stacks) and the `v0.2.3` TritonCryoEM operator suite across AMD ROCm, NVIDIA CUDA, and CPU.
+`triton-cryoem-relion` is a zero-C++-compilation bridge between standard RELION projects (`data_images` or `data_optics` + `data_particles` `.star` files and `.mrcs` stacks) and the `v0.2.4` TritonCryoEM operator suite across AMD ROCm, NVIDIA CUDA, and CPU.
 
 ---
 
 ## 1. Supported Workflows at a Glance
 
-| Mode / Entry Point | v0.2.3 Stage & Active Operators | Key Outputs |
+| Mode / Entry Point | v0.2.4 Stage & Active Operators | Key Outputs |
 |---|---|---|
 | `--mode class2d` | **Stage 0** (Op-2 analytic `ShiftProposalCNN` + Op-1 half-angle `PolarClass2DNormal`, harmonic reuse, posterior gauge centering, micelle diagnostic) | `run_classes.mrcs`, `run_data.star` (`_rlnClassNumber`, `_rlnAnglePsi`, updated origins), `class2d_summary.json` |
 | `--mode abinitio` | **Phase 1** (zero-prior white-noise 3D initial model, Op-3 `coarse_search_method`, optional frequency marching `--abinitio_stage_boxes`) | `run_class001.mrc`, `run_data.star`, `abinitio_summary.json` |

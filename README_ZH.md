@@ -1,9 +1,9 @@
-# TritonCryoEM (`v0.2.3`) —— 中文说明文档
+# TritonCryoEM (`v0.2.4`) —— 中文说明文档
 
 **[English README](README.md) | 中文文档 | [论文预印本 PDF (v0.2.3)](paper/TritonCryoEM_v023_Preprint.pdf) | [完整基准与 API](docs/V023_BENCHMARKS_AND_API_ZH.md) | [RELION 桥接指南](docs/RELION_BRIDGE_ZH.md) | [AI Agent 指南 (AGENTS.md)](AGENTS.md) | [路线图](docs/ROADMAP_ZH.md)**
 
 [![预印本 PDF](https://img.shields.io/badge/%E9%A2%84%E5%8D%B0%E6%9C%AC_PDF-v0.2.3-8B1E3F.svg)](paper/TritonCryoEM_v023_Preprint.pdf)
-[![Version 0.2.3](https://img.shields.io/badge/version-0.2.3-2E6A9B.svg)](pyproject.toml)
+[![Version 0.2.4](https://img.shields.io/badge/version-0.2.4-2E6A9B.svg)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-004B87.svg)](LICENSE)
 [![代码 DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25093950.svg)](https://doi.org/10.5281/zenodo.25093950)
 [![密度图与 wwPDB](https://img.shields.io/badge/Zenodo_%E5%AF%86%E5%BA%A6%E5%9B%BE%E4%B8%8E_wwPDB-10.5281%2Fzenodo.25140511-1678C2.svg)](https://doi.org/10.5281/zenodo.25140511)
@@ -181,6 +181,6 @@ loss.backward()  # 自动反传严格 Parseval 加权梯度至 volume_half_fft
 
 ## 协议、引用与数据致谢
 
-- **开源协议与归档 DOI**：代码采用 **MIT 协议**（`v0.2.3`；软件 DOI [`10.5281/zenodo.25093950`](https://doi.org/10.5281/zenodo.25093950)，[`CITATION.cff`](CITATION.cff)）。重构三维密度图、半图、掩膜与官方 wwPDB OneDep 报告归档于 [`10.5281/zenodo.25140511`](https://doi.org/10.5281/zenodo.25140511)（**CC BY 4.0**）。
+- **开源协议与归档 DOI**：代码采用 **MIT 协议**（`v0.2.4`；软件 DOI [`10.5281/zenodo.25093950`](https://doi.org/10.5281/zenodo.25093950)，[`CITATION.cff`](CITATION.cff)）。重构三维密度图、半图、掩膜与官方 wwPDB OneDep 报告归档于 [`10.5281/zenodo.25140511`](https://doi.org/10.5281/zenodo.25140511)（**CC BY 4.0**）。
 - **公开数据集与基线**：基于公开数据集 **EMPIAR-10028**（80S 核糖体，Wong et al., *eLife* 2014）、**EMPIAR-10335**（52 kDa 链霉亲和素，Han et al., *PNAS* 2020）与 **EMPIAR-10786**（NK1R–miniGs/q70 A 类 GPCR，Harris et al., *Nat. Chem. Biol.* 2022）验证；C++/CUDA 算子对照使用 [`warpem/torch-projectors`](https://github.com/warpem/torch-projectors)（`v0.13.1`）。
 - **参与贡献与联系**：欢迎提交 [GitHub Issue](../../issues) 或 PR（提交前请运行 `python benchmarks/scripts/run_tests.py`）。联系作者：Gongyu Liu · [m1yahanya.yu@gmail.com](mailto:m1yahanya.yu@gmail.com) · ORCID [`0009-0003-3700-0290`](https://orcid.org/0009-0003-3700-0290)。
