@@ -134,8 +134,8 @@ def load_20seed_dataset() -> dict:
             sd = PANEL_K1 / f"seed_{r['seed']}"
         if r["selected_symmetry"] != "D2":
             nf = json.loads((sd / "phase3" / "native_fsc.json").read_text(encoding="utf-8"))
-            fsc_true_all = np.asarray(nf["FSC_true"], dtype=np.float64)
-            c1_106_curve = fsc_true_all[s_min : s_max + 1].copy()
+            unmasked_all = np.asarray(nf["unmasked"], dtype=np.float64)
+            c1_106_curve = unmasked_all[s_min : s_max + 1].copy()
             continue
 
         jf = json.loads((sd / "phase3" / "postprocess" / "j3_fsc.json").read_text(encoding="utf-8"))
@@ -354,12 +354,12 @@ def render_dashboard(lang: str, data: dict) -> pathlib.Path:
     d2_hand = np.array([int(r["hand"]) for r in d2_rows])
 
     ax_b_ov.scatter(d2_res, d2_cc, s=22, color=C_NAVY, alpha=0.75, zorder=5)
-    c1_res_unm = float(c1_row["fsc_true_0143_native_A"])  # 4.186 A
-    c1_cc = float(c1_row["cc_mask"])                      # 0.1744
+    c1_res_unm = float(c1_row["unmasked_fsc0143_native_A"])  # 4.276 A
+    c1_cc = float(c1_row["cc_mask"])                         # 0.1744
     ax_b_ov.scatter([c1_res_unm], [c1_cc], s=55, marker="X", color=C_CORAL, zorder=6)
     ax_b_ov.annotate(
-        ("#106 (C1 塌缩)\n4.19 Å* · CC 0.174" if is_zh else "#106 (C1 fail)\n4.19 Å* · CC 0.174"),
-        xy=(c1_res_unm, c1_cc), xytext=(3.35, 0.31),
+        ("#106 (C1 塌缩)\n4.28 Å* · CC 0.174" if is_zh else "#106 (C1 fail)\n4.28 Å* · CC 0.174"),
+        xy=(c1_res_unm, c1_cc), xytext=(3.38, 0.31),
         ha="center", va="center", fontsize=6.2, fontweight="bold", color=C_CORAL,
         bbox=dict(boxstyle="round,pad=0.20", fc=C_PILL_WARN, ec=C_CORAL, lw=0.8),
         arrowprops=dict(arrowstyle="-|>", color=C_CORAL, lw=0.9),
@@ -369,7 +369,7 @@ def render_dashboard(lang: str, data: dict) -> pathlib.Path:
     ax_b_ov.add_patch(zoom_box)
     ax_b_ov.text(2.62, 0.735, "19/20 D2 簇\n(右侧放大 →)" if is_zh else "19/20 D2 cluster\n(zoom right →)",
                  fontsize=6.2, fontweight="bold", color=C_NAVY, ha="left", va="top")
-    ax_b_ov.set_xlim(2.40, 4.42)
+    ax_b_ov.set_xlim(2.40, 4.50)
     ax_b_ov.set_ylim(0.11, 0.85)
     ax_b_ov.set_xticks([2.6, 3.4, 4.2])
     ax_b_ov.set_xlabel("FSC 0.143 (Å)*", fontsize=7.4, fontweight="bold", color=C_TEXT)
@@ -464,9 +464,9 @@ def render_dashboard(lang: str, data: dict) -> pathlib.Path:
 
     _add_pill(
         ax_bg, fig, b_b[0] + 0.013, b_b[1] + 0.012, b_b[2] - 0.026, 0.036,
-        ("手性 +1:−1 = 13:6 (双侧二项 p = 0.167, 无偏) · CC_mask 极差仅 0.0052 (*#106 以未掩膜 FSC 4.19 Å 标示)"
+        ("手性 +1:−1 = 13:6 (双侧二项 p = 0.167, 无偏) · CC_mask 极差仅 0.0052 (*#106 以未掩膜 FSC 4.28 Å 标示)"
          if is_zh else
-         "Chirality +1:−1 = 13:6 (binomial p = 0.167, unbiased) · CC_mask span 0.0052 (*#106 plotted at unmasked 4.19 Å)"),
+         "Chirality +1:−1 = 13:6 (binomial p = 0.167, unbiased) · CC_mask span 0.0052 (*#106 plotted at unmasked 4.28 Å)"),
         fc=C_PILL_NAVY, tc=C_NAVY,
     )
 
@@ -503,10 +503,10 @@ def render_dashboard(lang: str, data: dict) -> pathlib.Path:
         label=("19 D2 刚体 6J6K 图—模型 FSC 均值带 (0.5: 2.92 Å)" if is_zh else "19-D2 Rigid 6J6K Map–Model FSC band (0.5: 2.92 Å)"),
     )
 
-    # Plot failed Seed 106 (C1, unmasked FSC_true)
+    # Plot failed Seed 106 (C1, raw unmasked FSC)
     ax_c.plot(
         freqs, c1_curve, color=C_CORAL, lw=1.65, ls="--", alpha=0.90, zorder=5,
-        label=("唯一失败 #106 (C1 未掩膜 FSC: 4.19 Å)" if is_zh else "Single failure #106 (C1 unmasked FSC: 4.19 Å)"),
+        label=("唯一失败 #106 (C1 未掩膜 FSC: 4.28 Å)" if is_zh else "Single failure #106 (C1 unmasked FSC: 4.28 Å)"),
     )
 
     ax_c.axhline(0.5, color=C_GRID, lw=0.95, ls=":", zorder=1)
@@ -514,10 +514,10 @@ def render_dashboard(lang: str, data: dict) -> pathlib.Path:
     ax_c.text(0.285, 0.162, "FSC = 0.143", fontsize=6.9, fontweight="bold", color=C_MUTED, ha="center")
     ax_c.text(0.044, 0.518, "FSC = 0.50", fontsize=6.7, color=C_MUTED, ha="left")
 
-    # Callouts at 4.19 A (#106) and 2.57 A (19 D2 bundle)
+    # Callouts at 4.28 A (#106) and 2.57 A (19 D2 bundle)
     ax_c.annotate(
-        ("#106 (C1): 4.19 Å" if is_zh else "#106 (C1): 4.19 Å"),
-        xy=(1.0 / 4.186, 0.143), xytext=(0.155, 0.34),
+        ("#106 (C1): 4.28 Å" if is_zh else "#106 (C1): 4.28 Å"),
+        xy=(1.0 / 4.276, 0.143), xytext=(0.155, 0.34),
         ha="center", va="center", fontsize=6.7, fontweight="bold", color=C_CORAL,
         bbox=dict(boxstyle="round,pad=0.22", fc=C_PILL_WARN, ec=C_CORAL, lw=0.85),
         arrowprops=dict(arrowstyle="-|>", color=C_CORAL, lw=0.95),
@@ -546,9 +546,9 @@ def render_dashboard(lang: str, data: dict) -> pathlib.Path:
 
     _add_pill(
         ax_bg, fig, b_c[0] + 0.013, b_c[1] + 0.012, b_c[2] - 0.026, 0.036,
-        ("全部 20 种子未过滤中位: 未掩膜 FSC_true = 2.79 Å · CC_mask = 0.7842 · 图—模型 FSC_0.5 = 2.92 Å"
+        ("全部 20 种子未过滤中位: 未掩膜 FSC_0.143 = 2.84 Å · CC_mask = 0.7842 · 图—模型 FSC_0.5 = 2.92 Å"
          if is_zh else
-         "All-20 unfiltered median: Unmasked FSC_true = 2.79 Å · CC_mask = 0.7842 · Map–Model FSC_0.5 = 2.92 Å"),
+         "All-20 unfiltered median: Unmasked FSC_0.143 = 2.84 Å · CC_mask = 0.7842 · Map–Model FSC_0.5 = 2.92 Å"),
         fc=C_PILL_NAVY, tc=C_NAVY,
     )
 

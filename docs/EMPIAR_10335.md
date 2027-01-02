@@ -7,7 +7,7 @@ This tutorial walks through reconstructing a 52 kDa streptavidin homotetramer su
 | Before you start | Conditions in this benchmark |
 |---|---|
 | Starting point | 11,402 deposited polished particles (128 × 128 px, 1.08 Å/px STAR optics phase-preserved at 1.072 Å/px; 52 kDa tetramer on graphene, with 47.9% of raw boxes shifted beyond ±10 px from center). Only microscope CTF + beam-tilt optics and deterministic gold-standard half-sets (5,701 + 5,701, seed `1033502`) are kept |
-| Blind scope | No deposited Euler angles, no STAR `_rlnOrigin*` translations, no external 3D reference, and no symmetry prior. Reconstruction initializes in `C1`, selects between two independent `C1` starts (`K=2`) purely by Pass-2 `6.0 Å` cross-half `FSC_6A` (zero threshold), and screens 10 point groups (`C1`, `C2–C8`, `D2`, `D3`, `D4`) using only `≤ 6.0 Å` cross-half correlations (`gate = 0.10`); Stage 0 receives only the scalar `52 kDa` molecular-mass support radius (`23.0 px`) |
+| Blind scope | No deposited Euler angles, no STAR `_rlnOrigin*` translations, no external 3D reference, and no symmetry prior. Reconstruction initializes in `C1`, selects between two independent `C1` starts (`K=2`) purely by Pass-2 `6.0 Å` cross-half `FSC_6A` (zero threshold), and screens 10 non-trivial point groups (`C2`, `C3`, `C4`, `D2`, `D3`, `D4`, `D7`, `T`, `O`, `I1`, with `C1` fallback) in two `≤ 6.0 Å` steps (`64`-frame axis proposal on the `6.0 Å` mean map followed by independent unaveraged cross-half confirmation on shells `16..22`, `gate = 0.10`); Stage 0 receives only the scalar `52 kDa` molecular-mass support radius (`23.0 px`) |
 | Pipeline boundary | Single-class (`K=1` compositional state) ab-initio to high-resolution refinement from extracted uncentered particle stacks; **excludes** raw-movie drift alignment, graphene lattice subtraction, particle picking, and multi-class `Class3D` curation |
 | Disk budget | ~753 MB raw EMPIAR download (405 `.mrcs` stacks + `run_data.star`), ~76 MiB sanitized blind spectra (`spectra.npy`, `ctf.npy`, `half_ids.npy`), and ~2.5 GiB transient working space per active seed, automatically pruned to **8.56 MiB/seed** after completion (< 200 MiB across all 20 seeds; reserve ~5 GiB on a local SSD) |
 | Reference run | Single RX 9070 XT 16 GB, native Windows ROCm (Python 3.12, PyTorch `2.9.1+rocm7.13.0`), **2.43 GiB** peak allocated VRAM; across 20 paired seeds (`10335101–10335120`), two-start `K=2` discovers `D2` blind in **19/20 (95.0%)** seeds (`13` `+1` and `6` `−1` enantiomorphs) at median mask-corrected `FSC_0.143` = **2.574 Å** (IQR `0.047 Å`, span `2.564–2.649 Å`; all-20 rigid `6J6K` `CC_mask` median **0.7842**, mean **24 min 04 s / seed**; single-start `K=1` reaches `12/20 D2` in **16 min 20 s / seed**) |
@@ -72,7 +72,7 @@ curl -fL https://files.rcsb.org/download/6J6K.pdb -o "$WORK/external_ref.pdb"
 
 ## 3. Run a Single Seed End-to-End (`K=1` and Two-Start `K=2`)
 
-To reproduce one representative map first (such as the 20-seed median run, Seed `10335103`, **2.574 Å**), pass `--seeds 10335103`. First run Pilot A (`K=1`, ~16.3 min on one RX 9070 XT), then run the paired two-start `K=2` selector (~7.7 min incremental; ~24.1 min combined equivalent wall time), which reuses Pilot A's Stage 0 centering shifts (`159.9 s` saved) and runs Pilot B (`seed + 1000 = 10336103`) only through Pass 2 (`6.0 Å`) unless Pilot B achieves a higher cross-half `C1` `FSC_6A`:
+To reproduce one representative map first (such as median-adjacent Seed `10335103`, **2.570 Å** native mask-corrected `FSC_0.143` vs. the **2.574 Å** 19-seed median), pass `--seeds 10335103`. First run Pilot A (`K=1`, ~16.3 min on one RX 9070 XT), then run the paired two-start `K=2` selector (~7.7 min incremental; ~24.1 min combined equivalent wall time), which reuses Pilot A's Stage 0 centering shifts (`159.9 s` saved) and runs Pilot B (`seed + 1000 = 10336103`) only through Pass 2 (`6.0 Å`) unless Pilot B achieves a higher cross-half `C1` `FSC_6A`:
 
 ```bash
 # 1. Single-start Pilot A (K=1) on median seed 10335103
@@ -91,8 +91,8 @@ python -m benchmarks.cryoem.uncentered10335.run_20seed_k1_k2 \
 |---|---|---|
 | Stage 0 | Independent per-half polar-harmonic 2D marginal-likelihood model selection (`(K, M, k_max)`) + empirical-Bayes translation centering (`--mass-kda 52.0`, `23.0 px` support radius; shared across Pilot A and Pilot B) | `stage0_v4/stage0_v4_summary.json`, `stage0_v4/*.png` |
 | Phase 1 | Seeded 48 Å coarse centering + `Q49` (`K15`, 600 steps) stochastic ab-initio 3D seed (`Pilot A = s`, `Pilot B = s + 1000`) | `phase1/phase1.json` |
-| Phase 2 · `C1` `6.0 Å` Screen | Two pure-`C1` Polar-Ring passes (`V = 4096`, `≤ 6.0 Å`, shell `23`); zero-threshold `FSC_6A` selection (`choose_pilot_by_fsc_6a`) followed by unrestricted 10-group cross-half symmetry detection (`C1`, `C2–C8`, `D2`, `D3`, `D4`, `gate = 0.10`, zero `< 6.0 Å` shells read) | `pilot_selection.json`, `phase2_c1_screen/c1_trajectory.json`, `phase2_c1_screen/symmetry_gate.json` |
-| Phase 2 · Main Search | Orient each `6.0 Å` half-map independently into the detected symmetry frame (`D2` fundamental domain with 4-peak shift stencils, or pure `C1` continuation if `C1`) for 6 global passes | `phase2/trajectory.json` |
+| Phase 2 · `C1` `6.0 Å` Screen | Two pure-`C1` Polar-Ring passes (`V = 4096`, `≤ 6.0 Å`, shell `23`); zero-threshold `FSC_6A` selection (`choose_pilot_by_fsc_6a`) followed by unrestricted 10-group symmetry screening (`C2`, `C3`, `C4`, `D2`, `D3`, `D4`, `D7`, `T`, `O`, `I1`, with `C1` fallback: `64`-frame axis proposal on the `6.0 Å` mean map + unaveraged cross-half confirmation on shells `16..22`, `gate = 0.10`, zero `< 6.0 Å` shells read) | `pilot_selection.json`, `phase2_c1_screen/c1_trajectory.json`, `phase2_c1_screen/symmetry_screen_pass2.json` |
+| Phase 2 · Main Search | Orient each `6.0 Å` half-map independently into the detected symmetry frame (`D2` fundamental domain under an unbiased zero-centered `σ = 10 px` Pass-1 shift prior and 4-peak shift stencils through Pass 4, or pure `C1` continuation if `C1`) for 6 global passes | `phase2/trajectory.json` |
 | Phase 3 & PostProcess | Four local EM iterations (`1.0° → 0.32°`) with final `±400 Å` (step `50 Å`) per-particle 1D `CtfRefine`, native `128³` and `1.5×` (`192³ → 128³`) FP64 backprojection, 128-replicate Chen 2013 phase-randomized FSC, and locked rigid-body `6J6K` evaluation on unfiltered `phase3/final.mrc` | `phase3/final.mrc`, `phase3/metrics.json`, `phase3/postprocess/summary.json`, `phase3/postprocess/model_final_mrc_fit.json` |
 
 ## 4. Run the Full 20-Seed `K=1` and `K=2` Reproducibility Panel
@@ -122,7 +122,7 @@ panel = Path(sys.argv[1])
 summary = json.loads((panel / "summary_20seed_52kda_full_p123.json").read_text(encoding="utf-8"))
 print("Completed seeds:", summary["completed_count"], "| Symmetry counts:", summary["symmetry_counts"])
 agg = summary["aggregate_stats"]
-for k in ("corrected_fsc0143_native_A", "fsc_true_0143_native_A", "cc_mask", "map_model_fsc05_A", "total_end_to_end_s"):
+for k in ("corrected_fsc0143_native_A", "unmasked_fsc0143_native_A", "cc_mask", "map_model_fsc05_A", "total_end_to_end_s"):
     if agg.get(k):
         s = agg[k]
         print(f"  {k}: n={s['n']} median={s['median']} (IQR={s['iqr']}, span={s['min']}..{s['max']})")
@@ -131,12 +131,15 @@ PY
 
 | Metric across 20 seeds (1× RX 9070 XT) | Single-start `K=1` ([JSON](../benchmarks/results/empiar10335_uncentered_20seed/summary_20seed_52kda_k1.json)) | Two-start `K=2` ([JSON](../benchmarks/results/empiar10335_uncentered_20seed/summary_20seed_52kda_k2.json)) | Notes |
 |---|---:|---:|---|
-| Blind 10-group `D2` discovery (`≤ 6.0 Å`) | `12/20` (`60.0%`; `2 C2`, `6 C1`) | **`19/20` (`95.0%`; `1 C1`)** | Zero threshold on Pass-2 `6.0 Å` `FSC_6A`; `0.10` cross-half gate |
-| Mask-corrected `FSC_0.143` (native `128³`) | `2.579 Å` med. (`n=14`, IQR `0.061 Å`) | **`2.574 Å` med.** (`n=19`, IQR `0.047 Å`) | Span `2.564–2.649 Å` across all 19 `D2` seeds (`192³` padded med. `2.573 Å`) |
-| Enantiomorph parity (`+1` vs. `−1` hand) | `8` `+1` / `4` `−1` among `D2` | `13` `+1` (`2.577 Å`) vs. `6` `−1` (`2.570 Å`) | Both hands valid in blind 2D projection tomography (`0.007 Å` median gap) |
-| Rigid `PDB 6J6K` `CC_mask` (all 20 seeds) | `0.7810` med. (IQR `0.5772`) | **`0.7842` med.** (IQR `0.0015`) | 0 atoms moved on unfiltered `phase3/final.mrc`; aromatic CC med. `0.8129` |
-| Rigid `PDB 6J6K` `map–model FSC_0.5` | `2.939 Å` med. (`FSC_0.143` `2.430 Å`) | **`2.921 Å` med.** (`FSC_0.143` `2.417 Å`) | Single `C1` failure seed (`10335106`): unmasked `FSC_true,0.143 = 4.186 Å`, `CC_mask = 0.1744` |
+| Blind 10-group `D2` discovery (`≤ 6.0 Å`) | `12/20` (`60.0%`; `2 C2`, `6 C1`) | **`19/20` (`95.0%`; `1 C1`)** | Paired exact McNemar `p = 0.0156` (`+7` rescued, `0` lost); `0.10` cross-half gate |
+| Mask-corrected `FSC_0.143` (native `128³`) | `2.576 Å` med. (`n=12 D2`, IQR `0.013 Å`) | **`2.574 Å` med.** (`n=19 D2`, IQR `0.047 Å`) | Span `2.564–2.649 Å` across all 19 `D2` seeds (`192³` padded med. `2.573 Å`) |
+| Unmasked `FSC_0.143` (native `128³`, all 20) | `2.861 Å` med. (IQR `1.367 Å`) | **`2.841 Å` med.** (IQR `0.007 Å`) | Raw unmasked half-map `FSC_0.143` across all 20 unfiltered seeds (`D2` med. `2.840 Å`) |
+| Enantiomorph parity (`+1` vs. `−1` hand) | `9` `+1` / `3` `−1` among `D2` | `13` `+1` (`2.577 Å`) vs. `6` `−1` (`2.570 Å`) | Both hands valid in blind 2D projection tomography (`0.007 Å` median gap) |
+| Rigid `PDB 6J6K` `CC_mask` (all 20 seeds) | `0.7816` med. (IQR `0.5602`)* | **`0.7842` med.** (IQR `0.0015`) | 0 atoms moved on unfiltered `phase3/final.mrc`; aromatic CC med. `0.8129` |
+| Rigid `PDB 6J6K` `map–model FSC_0.5` | `2.933 Å` med.* (`FSC_0.143` `2.419 Å`) | **`2.921 Å` med.** (`FSC_0.143` `2.417 Å`) | Single `C1` failure seed (`10335106`): raw unmasked `FSC_0.143 = 4.276 Å` (auto-masked `FSC_true,0.143 = 4.186 Å`), `CC_mask = 0.1744` |
 | Mean pure-compute wall time & peak VRAM | `980.1 s` (**16 min 20 s**) · `2.43 GiB` | `1,444.1 s` (**24 min 04 s**) · `2.43 GiB` | Retained disk after automatic cleanup: **8.56 MiB/seed** |
+
+<sub>*With consistent full-grid `128³` rigid docking on Seed `10335120` (where `K=2` selected identical Start A; raw `2×`-downsampled `64³` coarse-docking JSON gives `0.7810` / `2.939 Å` across `K=1`).</sub>
 
 Mean stage breakdown per seed for two-start `K=2` on one RX 9070 XT 16 GB ([`stage0_marginal_center.py`](../triton_cryoem/stage0_marginal_center.py) + [`run_20seed_k1_k2.py`](../benchmarks/cryoem/uncentered10335/run_20seed_k1_k2.py)):
 

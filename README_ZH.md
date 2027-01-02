@@ -10,7 +10,7 @@
 [![GPU: ROCm | CUDA | XPU | Metal](https://img.shields.io/badge/GPU-ROCm_%7C_CUDA_%7C_XPU_%7C_Metal-C78A49.svg)](docs/APPLE_SILICON.md)
 [![PyTorch Autograd | AI Agent JSON API](https://img.shields.io/badge/PyTorch_Autograd_%7C_Agent_JSON_API-5E4B8B.svg)](AGENTS.md)
 
-**纯 Python、免编译 C++ 的单颗粒冷冻电镜 GPU 算子库与端到端重构框架，原生支持 AMD ROCm、NVIDIA CUDA、Intel XPU 与 Apple Silicon Metal。**
+**无需编译 C++/CUDA 宿主扩展的 Python/Triton 单颗粒冷冻电镜 GPU 算子库与端到端重构框架（Apple Silicon 上内置原生 Metal 计算着色器），支持 AMD ROCm、NVIDIA CUDA、Intel XPU 与 Apple Silicon。**
 
 在 **≤ 4.1 GiB 显存**内完成 80S 核糖体全盲重构（**3.12 Å**，RX 9070 XT 48 分钟 / RTX 5090 21 分钟）、A 类 GPCR 膜蛋白（**3.58 Å**，34.5 分钟）与 52 kDa 链霉亲和素未居中全盲重构（双起点 `K=2` 下 20 组随机种子 **`19/20` 盲锁 `D2`**，中位数 **2.57 Å**，单种子均耗 24.1 分钟）；提供 RELION 3.0–5 桥接、跨四厂商严格伴随 PyTorch 自动微分（含真实 GPCR 65° 缺锥与 80S 质量守恒连续输运 3DVA 验证）与标准化 AI Agent JSON 接口（CryoAgentBench-8 上 **`pass@1` 提升 2.88×，API 成本降低 55.3%**）。
 
@@ -68,7 +68,7 @@ triton-cryoem-agent evaluate --half1 out/half1.mrc --half2 out/half2.mrc        
 | **精确伴随可微算子**（`autograd.py`） | ROCm / CUDA / XPU / Metal（`D ≤ 360`）；真实 GPCR 65° 缺锥、真实 80S 守恒输运 3DVA 与 `Π_n` 3DVA | GPCR `3.3s` · 算子 `4.27 ms` | **GPCR FSC_0.5: 10.1 → 7.1 Å** · **80S SV1 0.919** | [图示](figures/v020/fig7_v023_differentiable_en.png) · [结果 JSON](benchmarks/results/autograd_rtx4090_v023/fig7_real_gpcr_demo_a.json) |
 | **AI Agent 接口评测**（`CryoAgentBench-8`） | 4 个开源模型 × `K=3`（192 次配对运行，裸跑 vs. 工具辅助） | 提速 `1.68×` · 成本 `−55.3%` | **`pass@1`: 25.0% → 71.9%**（操作类 `95%`） | [预印本](paper/TritonCryoEM_v023_Preprint.pdf) |
 
-<sub>*纯计算耗时（含 Stage 0 + Phase 1 交接共 `35m 01s`）。†单卡 RX 9070 XT 上 20 组配对种子（`101–120` vs. `1101–1120`）端到端平均纯计算耗时（`triton_cryoem/stage0_marginal_center.py` + `benchmarks/cryoem/uncentered10335/`，零 STAR 平移/位姿/参考图/对称先验，Stage 0 仅输入标量 `52 kDa` 分子量支撑半径）：共享 Stage 0 `159.9s`、双分支 Pass-2 `6.0 Å` `C1` 半图筛选（`P1 ~137s + Pass 1–2 ~287s`）及胜出分支完整精修与 `phase3/final.mrc` 刚体 `6J6K` 验证（`19/20 D2` 原生 `Corr. FSC_0.143` 中位数 `2.574 Å`、IQR `0.047 Å`、范围 `2.564–2.649 Å`；全 20 种子 `CC_mask` 中位数 `0.7842`、IQR `0.0015`；单起点 `K=1` 为 `12/20 D2`、均耗 `16m 20s`；详见 [20 种子汇总 JSON](benchmarks/results/empiar10335_uncentered_20seed/summary_20seed_52kda_k2.json)）。`4 px` 合成平移扰动 P1–P3 复现流程（`2.64 Å`、`7m 29s`、`1.96 GiB`）同步保留在 [docs/EMPIAR_10335_ZH.md](docs/EMPIAR_10335_ZH.md)。可微算子评测同时包含真实实验数据集（`EMPIAR-10786` 缺失锥与 `EMPIAR-10028` 80S 3DVA）与受控合成 `Π_n` 去胶束 3DVA 压力测试；`CryoAgentBench-8` 为受控固定输入测试集。重构密度图、半图与官方 wwPDB OneDep 报告归档于 Zenodo [`10.5281/zenodo.25140511`](https://doi.org/10.5281/zenodo.25140511)。完整 8 卡算子矩阵、wwPDB 质检表与原生 $1024^3$ 扩展测试见 [docs/V023_BENCHMARKS_AND_API_ZH.md](docs/V023_BENCHMARKS_AND_API_ZH.md) · [docs/BENCHMARK_REPORT_ZH.md](docs/BENCHMARK_REPORT_ZH.md) · [MULTI_GPU_MATRIX.md](benchmarks/results/MULTI_GPU_MATRIX.md)。</sub>
+<sub>*纯计算耗时（含 Stage 0 + Phase 1 交接共 `35m 01s`）。†单卡 RX 9070 XT 上 20 组配对种子（`101–120` vs. `1101–1120`）端到端平均纯计算耗时（`triton_cryoem/stage0_marginal_center.py` + `benchmarks/cryoem/uncentered10335/`，零 STAR 平移/位姿/参考图/对称先验，Stage 0 仅输入标量 `52 kDa` 分子量支撑半径）：共享 Stage 0 `159.9s`、双分支 Pass-2 `6.0 Å` `C1` 半图筛选（`P1 ~137s + Pass 1–2 ~287s`）及胜出分支完整精修与 `phase3/final.mrc` 刚体 `6J6K` 验证（`19/20 D2` 原生 `Corr. FSC_0.143` 中位数 `2.574 Å`、IQR `0.047 Å`、范围 `2.564–2.649 Å`；全 20 种子原始未掩膜 `FSC_0.143` 中位数 `2.841 Å`、IQR `0.007 Å`；全 20 种子 `CC_mask` 中位数 `0.7842`、IQR `0.0015`；单起点 `K=1` 为 `12/20 D2`、均耗 `16m 20s`；详见 [20 种子汇总 JSON](benchmarks/results/empiar10335_uncentered_20seed/summary_20seed_52kda_k2.json)）。`4 px` 合成平移扰动 P1–P3 复现流程（`2.64 Å`、`7m 29s`、`1.96 GiB`）同步保留在 [docs/EMPIAR_10335_ZH.md](docs/EMPIAR_10335_ZH.md)。可微算子评测同时包含真实实验数据集（`EMPIAR-10786` 缺失锥与 `EMPIAR-10028` 80S 3DVA）与受控合成 `Π_n` 去胶束 3DVA 压力测试；`CryoAgentBench-8` 为受控固定输入测试集。重构密度图、半图与官方 wwPDB OneDep 报告归档于 Zenodo [`10.5281/zenodo.25140511`](https://doi.org/10.5281/zenodo.25140511)。完整 8 卡算子矩阵、wwPDB 质检表与原生 $1024^3$ 扩展测试见 [docs/V023_BENCHMARKS_AND_API_ZH.md](docs/V023_BENCHMARKS_AND_API_ZH.md) · [docs/BENCHMARK_REPORT_ZH.md](docs/BENCHMARK_REPORT_ZH.md) · [MULTI_GPU_MATRIX.md](benchmarks/results/MULTI_GPU_MATRIX.md)。</sub>
 
 <table>
   <tr>
@@ -80,7 +80,7 @@ triton-cryoem-agent evaluate --half1 out/half1.mrc --half2 out/half2.mrc        
     <td width="50%"><img src="figures/v020/fig6_v023_10335_20seed_data_en.png" alt="EMPIAR-10335 20 种子双起点统计"/><br/><sub><b>52 kDa 20 种子双起点机制（19/20 D2，95.0%）</b> — Pass-2 6.0 Å 半图 FSC 无阈值选优、+1/−1 对映体等价性（2.564–2.649 Å）、19 条 FSC 束带与 24.1 分钟/种子耗时分解。</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="figures/v020/fig7_v023_differentiable_en.png" alt="精确伴随可微算子"/><br/><sub><b>精确伴随可微算子</b> — 真实 GPCR 65° 缺锥 L-BFGS（FSC<sub>0.5</sub> 10.1 → 7.1 Å）、真实 80S 质量守恒连续输运 3DVA（SV1 0.919）、合成 Π<sub>n</sub> 3DVA（|r|=1.000）与 D=360 扩展。</sub></td>
+    <td width="50%"><img src="figures/v020/fig7_v023_differentiable_en.png" alt="精确伴随可微算子"/><br/><sub><b>精确伴随可微算子</b> — 真实 GPCR 65° 缺锥 L-BFGS（FSC<sub>0.5</sub> 10.1 → 7.1 Å）、真实 80S 质量守恒连续输运 3DVA（SV1 0.919）、合成 Π<sub>n</sub> 3DVA（|r|&gt;0.999）与 D=360 扩展。</sub></td>
     <td width="50%"><img src="paper/fig8_v023_agent_interface_en.png" alt="CryoAgentBench-8 评测"/><br/><sub><b>CryoAgentBench-8（192 次运行）</b> — pass@1 提升 2.88×（操作类 95%），成本下降 55.3%。</sub></td>
   </tr>
 </table>
