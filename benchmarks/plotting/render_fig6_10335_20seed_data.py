@@ -4,7 +4,7 @@
 Archetype A (2x2 Rounded-Card Quantitative Dashboard, Dopely Retro Blues):
   a: Core Mechanism — Four-quadrant pure-C1 Pass-2 FSC_6A scatter (Pilot A vs Pilot B,
      0.51 watershed + y=x selection line: Dual-Success, K=2 Rescue, Dual-Failure Seed 106)
-     paired with the 10-group (<=6.0 A) cross-half symmetry screen (0.10 Bonferroni gate).
+     paired with the 10-group (<=6.0 A) cross-half symmetry screen (0.10 cross-half effect-size gate).
   b: Terminal Accuracy & Chirality Equivalence — Full bimodal overview (19 D2 cluster vs
      collapsed C1 Seed 106) opening into a large Zoom-in Inset (2.555-2.658 A x 0.7805-0.7875)
      distinguishing Hand +1 (13) vs -1 (6) with marginal median/IQR box-whisker strips.
@@ -306,8 +306,8 @@ def render_dashboard(lang: str, data: dict) -> pathlib.Path:
     ax_a2.barh(yp, scs, height=0.66, color=cols_s, edgecolor="none", zorder=3)
     ax_a2.axvline(0.0, color=C_AXIS, lw=0.8, zorder=2)
     ax_a2.axvline(0.10, color=C_CORAL, lw=1.1, ls="--", zorder=4)
-    ax_a2.text(0.13, 2.1, "0.10 阈值\n(α=0.01)" if is_zh else "0.10 gate\n(α=0.01)",
-               color=C_CORAL, fontsize=6.1, fontweight="bold", va="center", ha="left")
+    ax_a2.text(0.13, 2.1, "0.10 门限" if is_zh else "0.10 gate",
+               color=C_CORAL, fontsize=6.2, fontweight="bold", va="center", ha="left")
     for yi, nm, sc in zip(yp, nms, scs):
         if nm in ("D2", "C2"):
             ax_a2.text(sc + 0.02, yi, f"+{sc:.2f}", va="center", ha="left", fontsize=6.6,

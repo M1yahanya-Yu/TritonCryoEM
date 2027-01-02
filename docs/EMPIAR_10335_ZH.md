@@ -91,7 +91,7 @@ python -m benchmarks.cryoem.uncentered10335.run_20seed_k1_k2 \
 |---|---|---|
 | Stage 0 | 两半集各自独立执行极坐标谐波 2D 高斯边缘似然选模（`(K, M, k_max)`）与经验贝叶斯位移居中（`--mass-kda 52.0`，支撑半径 `23.0 px`；Pilot A 与 Pilot B 共享一次 Stage 0） | `stage0_v4/stage0_v4_summary.json`、`stage0_v4/*.png` |
 | Phase 1 | 固定随机种子的 48 Å 粗定位 + `Q49`（`K15`，600 步）随机初模重构（`Pilot A = s`，`Pilot B = s + 1000`） | `phase1/phase1.json` |
-| Phase 2 · `C1` `6.0 Å` 初筛与盲测点群识别 | 纯 `C1` 跑两轮 Polar-Ring 全局搜索（`V = 4096`，严格截断于 `≤ 6.0 Å` 第 `23` 壳）；按跨半集 `FSC_6A` 无阈值选出胜出起点后，仅用 `≤ 6.0 Å` 信息在 10 个非平凡候选点群（`C2`、`C3`、`C4`、`D2`、`D3`、`D4`、`D7`、`T`、`O`、`I1`，回退 `C1`：64 标架平均图对称轴提议 + 未平均两半图第 `16..22` 壳跨半图确认，门限 `0.10`）中盲筛对称性，全程不触碰 `< 6.0 Å` 高频壳层 | `pilot_selection.json`、`phase2_c1_screen/c1_trajectory.json`、`phase2_c1_screen/symmetry_screen_pass2.json` |
+| Phase 2 · `C1` `6.0 Å` 初筛与盲测点群识别 | 纯 `C1` 跑两轮 Polar-Ring 全局搜索（`V = 4096`，严格截断于 `≤ 6.0 Å` 第 `23` 壳）；按跨半集 `FSC_6A` 无阈值选出胜出起点后，仅用 `≤ 6.0 Å` 信息在 10 个非平凡候选点群（`C2`、`C3`、`C4`、`D2`、`D3`、`D4`、`D7`、`T`、`O`、`I1`，回退 `C1`：在 `6.0 Å` 平均图上抽样 `512` 频点做 64 标架对称轴提议［壳层 `2..14` 拟合、`16..22` 初筛］+ 未平均两半图在 `16 ≤ ‖k‖_2 ≤ 22, x ≥ 1` 全部 `13,339` 个半空间频率格点上做跨半图确认，经验效应量门限 `0.10`）中盲筛对称性，全程不触碰 `< 6.0 Å` 高频壳层 | `pilot_selection.json`、`phase2_c1_screen/c1_trajectory.json`、`phase2_c1_screen/symmetry_screen_pass2.json` |
 | Phase 2 · 主全局搜索 | 将两张 `6.0 Å` 半图各自独立对齐至检出的对称轴系（不平均半图），在 `D2` 基本域（第 1 轮采用无偏零中心 `σ = 10 px` 宽高斯平移先验，前 4 轮保留四峰平移模板）或纯 `C1` 下完成 6 轮全局角度—平移精化 | `phase2/trajectory.json` |
 | Phase 3 与后处理 | 4 轮局部锥 EM（`1.0° → 0.32°`），末轮执行 `±400 Å`（步长 `50 Å`）单颗粒一维欠焦精修，输出原生 `128³` 与 `1.5×`（`192³ → 128³`）FP64 反投影半图、128 次 Chen 2013 相位随机化校正 FSC，并在未滤波 `phase3/final.mrc` 上统一完成刚体 `6J6K` 核验 | `phase3/final.mrc`、`phase3/metrics.json`、`phase3/postprocess/summary.json`、`phase3/postprocess/model_final_mrc_fit.json` |
 
@@ -143,12 +143,12 @@ PY
 
 单卡 RX 9070 XT 16 GB 上双起点 `K=2` 的单种子平均分阶段耗时（[`stage0_marginal_center.py`](../triton_cryoem/stage0_marginal_center.py) + [`run_20seed_k1_k2.py`](../benchmarks/cryoem/uncentered10335/run_20seed_k1_k2.py)）：
 
-- Stage 0（极坐标谐波边缘似然 2D 居中，半集 1 + 半集 2，双起点仅跑一次）：`159.9 s`
-- Pilot A Phase 1（`Q49`，600 步）+ Pass-2 `C1` `6.0 Å` 初筛：`136.2 s + 283.6 s = 419.8 s`
-- Pilot B Phase 1（`Q49`，600 步）+ Pass-2 `C1` `6.0 Å` 初筛（复用 Stage 0 位移）：`137.4 s + 286.7 s = 424.1 s`
+- Stage 0（极坐标谐波边缘似然 2D 居中，半集 1 + 半集 2，双起点仅跑一次）：`159.9 s`（含去先验颗粒栈落盘共 `168.7 s`）
+- Pilot A Phase 1（`Q49`，600 步）+ Pass-2 `C1` `6.0 Å` 初筛（含对称检验）：`136.2 s + 283.6 s = 419.8 s`
+- Pilot B Phase 1（`Q49`，600 步）+ Pass-2 `C1` `6.0 Å` 初筛（复用 Stage 0 位移，在对称检验前停机比对）：`137.7 s + 256.1 s = 393.8 s`（`+6.56 分钟`）
 - 胜出起点后续 Phase 2（`D2` / `C1` 6 轮全局搜索）：`225.6 s`
-- Phase 3（4 轮局部 EM + `±400 Å` 1D `CtfRefine`）+ 128 次 Chen 2013 相位随机化 FSC + 工作区读写：`~207.0 s`（其中 Phase 3 GPU 核心耗时 `67.5 s`）
-- 事后 `phase3/final.mrc` 刚体 `PDB 6J6K` 双手性核验：`7.6 s`
+- Phase 3（4 轮局部 EM + `±400 Å` 1D `CtfRefine`）+ 128 次 Chen 2013 相位随机化 FSC + 胜出分支对称检验与读写：`~228.5 s`（其中 Phase 3 GPU 核心耗时 `67.5 s`，128 次 FSC `135.9 s`）
+- 事后 `phase3/final.mrc` 刚体 `PDB 6J6K` 双手性核验：`7.7 s`
 - **`K=2` 单种子端到端平均合计**：`1,444.1 s`（**24 分 04 秒**；中位数 `1,457.5 s`），峰值分配显存 **2.43 GiB**。
 
 **关于标量分子量支撑半径的边界说明：** 上述流程在 Stage 0 输入了已知样品标量分子量 `52 kDa`（换算支撑半径 `23.0 px`）。在完全不输入分子量的对照诊断中（采用盒宽四分之一 `D/4 = 32.0 px` 支撑；见 `summary_stage0_v4_10335.json`），石墨烯基底背景涨落会使下游 Phase 1 `6.0 Å` 半图相关系数从 `0.8566` 降至 `0.7417`；完全无分子量输入的 `< 50 kDa` 原图 Stage 0 居中仍是待继续攻关的开放问题。

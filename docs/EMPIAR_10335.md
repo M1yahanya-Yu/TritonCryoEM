@@ -91,7 +91,7 @@ python -m benchmarks.cryoem.uncentered10335.run_20seed_k1_k2 \
 |---|---|---|
 | Stage 0 | Independent per-half polar-harmonic 2D marginal-likelihood model selection (`(K, M, k_max)`) + empirical-Bayes translation centering (`--mass-kda 52.0`, `23.0 px` support radius; shared across Pilot A and Pilot B) | `stage0_v4/stage0_v4_summary.json`, `stage0_v4/*.png` |
 | Phase 1 | Seeded 48 Å coarse centering + `Q49` (`K15`, 600 steps) stochastic ab-initio 3D seed (`Pilot A = s`, `Pilot B = s + 1000`) | `phase1/phase1.json` |
-| Phase 2 · `C1` `6.0 Å` Screen | Two pure-`C1` Polar-Ring passes (`V = 4096`, `≤ 6.0 Å`, shell `23`); zero-threshold `FSC_6A` selection (`choose_pilot_by_fsc_6a`) followed by unrestricted 10-group symmetry screening (`C2`, `C3`, `C4`, `D2`, `D3`, `D4`, `D7`, `T`, `O`, `I1`, with `C1` fallback: `64`-frame axis proposal on the `6.0 Å` mean map + unaveraged cross-half confirmation on shells `16..22`, `gate = 0.10`, zero `< 6.0 Å` shells read) | `pilot_selection.json`, `phase2_c1_screen/c1_trajectory.json`, `phase2_c1_screen/symmetry_screen_pass2.json` |
+| Phase 2 · `C1` `6.0 Å` Screen | Two pure-`C1` Polar-Ring passes (`V = 4096`, `≤ 6.0 Å`, shell `23`); zero-threshold `FSC_6A` selection (`choose_pilot_by_fsc_6a`) followed by unrestricted 10-group symmetry screening (`C2`, `C3`, `C4`, `D2`, `D3`, `D4`, `D7`, `T`, `O`, `I1`, with `C1` fallback: `64`-frame axis proposal on `512` sampled modes of the `6.0 Å` mean map [shells `2..14` fit, `16..22` screen] + unaveraged cross-half confirmation across all `13,339` half-space lattice points in `16 ≤ ‖k‖_2 ≤ 22, x ≥ 1`, empirical effect-size gate `0.10`, zero `< 6.0 Å` shells read) | `pilot_selection.json`, `phase2_c1_screen/c1_trajectory.json`, `phase2_c1_screen/symmetry_screen_pass2.json` |
 | Phase 2 · Main Search | Orient each `6.0 Å` half-map independently into the detected symmetry frame (`D2` fundamental domain under an unbiased zero-centered `σ = 10 px` Pass-1 shift prior and 4-peak shift stencils through Pass 4, or pure `C1` continuation if `C1`) for 6 global passes | `phase2/trajectory.json` |
 | Phase 3 & PostProcess | Four local EM iterations (`1.0° → 0.32°`) with final `±400 Å` (step `50 Å`) per-particle 1D `CtfRefine`, native `128³` and `1.5×` (`192³ → 128³`) FP64 backprojection, 128-replicate Chen 2013 phase-randomized FSC, and locked rigid-body `6J6K` evaluation on unfiltered `phase3/final.mrc` | `phase3/final.mrc`, `phase3/metrics.json`, `phase3/postprocess/summary.json`, `phase3/postprocess/model_final_mrc_fit.json` |
 
@@ -143,12 +143,12 @@ PY
 
 Mean stage breakdown per seed for two-start `K=2` on one RX 9070 XT 16 GB ([`stage0_marginal_center.py`](../triton_cryoem/stage0_marginal_center.py) + [`run_20seed_k1_k2.py`](../benchmarks/cryoem/uncentered10335/run_20seed_k1_k2.py)):
 
-- Stage 0 (polar-harmonic marginal-likelihood 2D centering, Half 1 + Half 2, shared once): `159.9 s`
-- Pilot A Phase 1 (`Q49`, 600 steps) + Pass-2 `C1` `6.0 Å` screen: `136.2 s + 283.6 s = 419.8 s`
-- Pilot B Phase 1 (`Q49`, 600 steps) + Pass-2 `C1` `6.0 Å` screen (reusing Stage 0 shifts): `137.4 s + 286.7 s = 424.1 s`
+- Stage 0 (polar-harmonic marginal-likelihood 2D centering, Half 1 + Half 2, shared once): `159.9 s` (`168.7 s` with blind stack materialization)
+- Pilot A Phase 1 (`Q49`, 600 steps) + Pass-2 `C1` `6.0 Å` screen (incl. symmetry screen): `136.2 s + 283.6 s = 419.8 s`
+- Pilot B Phase 1 (`Q49`, 600 steps) + Pass-2 `C1` `6.0 Å` screen (reusing Stage 0 shifts, stopped prior to symmetry screen): `137.7 s + 256.1 s = 393.8 s` (`+6.56 min`)
 - Winning start remaining Phase 2 (`D2` / `C1` 6-pass global search): `225.6 s`
-- Phase 3 (4 local EM rounds + `±400 Å` 1D `CtfRefine`) + 128-rep Chen 2013 FSC + workspace I/O: `~207.0 s` (`67.5 s` Phase 3 GPU kernel wall)
-- Post-hoc rigid-body `PDB 6J6K` evaluation on `phase3/final.mrc` (both hands): `7.6 s`
+- Phase 3 (4 local EM rounds + `±400 Å` 1D `CtfRefine`) + 128-rep Chen 2013 FSC + winner symmetry/I/O: `~228.5 s` (`67.5 s` Phase 3 GPU kernel wall, `135.9 s` 128-rep FSC)
+- Post-hoc rigid-body `PDB 6J6K` evaluation on `phase3/final.mrc` (both hands): `7.7 s`
 - **Mean end-to-end total (`K=2`)**: `1,444.1 s` (**24 min 04 s**; median `1,457.5 s`), peak allocated VRAM **2.43 GiB**.
 
 **Scope note on scalar mass support:** Stage 0 uses the known `52 kDa` molecular-mass support radius (`23.0 px`). In the companion zero-mass-prior diagnostic (`D/4 = 32.0 px` box-quarter support; `summary_stage0_v4_10335.json`), graphene background fluctuations lower Phase 1 `6.0 Å` cross-half map correlation from `0.8566` to `0.7417`; mass-free sub-50 kDa Stage 0 centering remains an open research problem.
