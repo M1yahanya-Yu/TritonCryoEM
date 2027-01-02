@@ -179,8 +179,21 @@ loss.backward()  # 自动反传严格 Parseval 加权梯度至 volume_half_fft
 
 ---
 
-## 协议、引用与数据致谢
+## 开源协议与引用声明（License & Citation）
 
-- **开源协议与归档 DOI**：代码采用 **MIT 协议**（`v0.2.4`；软件 DOI [`10.5281/zenodo.25093950`](https://doi.org/10.5281/zenodo.25093950)，[`CITATION.cff`](CITATION.cff)）。重构三维密度图、半图、掩膜与官方 wwPDB OneDep 报告归档于 [`10.5281/zenodo.25140511`](https://doi.org/10.5281/zenodo.25140511)（**CC BY 4.0**）。
+本仓库源代码采用 [MIT 协议](LICENSE) 开源，文档与图表采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 协议授权。如果您在学术研究中使用了 TritonCryoEM 内核或伴随算子，请引用我们的[论文手稿](paper/TritonCryoEM_Preprint.pdf)：
+
+```bibtex
+@misc{liu2027tritoncryoem,
+  title  = {TritonCryoEM: Vendor-Neutral, Differentiable Python GPU Operators for Low-Memory Single-Particle Cryo-EM},
+  author = {Liu, Gongyu and Zhang, Ziyang and Lu, Diannan},
+  year   = {2027},
+  doi    = {10.5281/zenodo.25891472},
+  url    = {https://github.com/M1yahanya-Yu/TritonCryoEM},
+  note   = {Preprint and MIT open-source release v0.2.4}
+}
+```
+
+- **归档 DOI**：软件概念 DOI [`10.5281/zenodo.25093950`](https://doi.org/10.5281/zenodo.25093950)（`v0.2.4` 版本 DOI [`10.5281/zenodo.25891472`](https://doi.org/10.5281/zenodo.25891472)，[`CITATION.cff`](CITATION.cff)） · 重构三维密度图、半图、掩膜与官方 wwPDB OneDep 报告 [`10.5281/zenodo.25140511`](https://doi.org/10.5281/zenodo.25140511)（**CC BY 4.0**）。
 - **公开数据集与基线**：基于公开数据集 **EMPIAR-10028**（80S 核糖体，Wong et al., *eLife* 2014）、**EMPIAR-10335**（52 kDa 链霉亲和素，Han et al., *PNAS* 2020）与 **EMPIAR-10786**（NK1R–miniGs/q70 A 类 GPCR，Harris et al., *Nat. Chem. Biol.* 2022）验证；C++/CUDA 算子对照使用 [`warpem/torch-projectors`](https://github.com/warpem/torch-projectors)（`v0.13.1`）。
 - **参与贡献与联系**：欢迎提交 [GitHub Issue](../../issues) 或 PR（提交前请运行 `python benchmarks/scripts/run_tests.py`）。联系作者：Gongyu Liu · [m1yahanya.yu@gmail.com](mailto:m1yahanya.yu@gmail.com) · ORCID [`0009-0003-3700-0290`](https://orcid.org/0009-0003-3700-0290)。

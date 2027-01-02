@@ -179,8 +179,21 @@ loss.backward()  # exact Parseval-weighted gradient on volume_half_fft
 
 ---
 
-## License, Citation & Acknowledgments
+## License & Citation
 
-- **License & Archival DOIs:** Code is **MIT-licensed** (`v0.2.4`; Software Concept DOI [`10.5281/zenodo.25093950`](https://doi.org/10.5281/zenodo.25093950), [`CITATION.cff`](CITATION.cff)). Reconstructed maps, half-maps, masks, and official wwPDB OneDep validation PDFs are archived under Dataset Concept DOI [`10.5281/zenodo.25140511`](https://doi.org/10.5281/zenodo.25140511) (**CC BY 4.0**).
+The source code in this repository is licensed under the [MIT License](LICENSE), while documentation and figures are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). If you use TritonCryoEM kernels or adjoint operators in your academic research, please cite our [manuscript](paper/TritonCryoEM_Preprint.pdf):
+
+```bibtex
+@misc{liu2027tritoncryoem,
+  title  = {TritonCryoEM: Vendor-Neutral, Differentiable Python GPU Operators for Low-Memory Single-Particle Cryo-EM},
+  author = {Liu, Gongyu and Zhang, Ziyang and Lu, Diannan},
+  year   = {2027},
+  doi    = {10.5281/zenodo.25891472},
+  url    = {https://github.com/M1yahanya-Yu/TritonCryoEM},
+  note   = {Preprint and MIT open-source release v0.2.4}
+}
+```
+
+- **Archival DOIs:** Software Concept DOI [`10.5281/zenodo.25093950`](https://doi.org/10.5281/zenodo.25093950) (`v0.2.4` DOI [`10.5281/zenodo.25891472`](https://doi.org/10.5281/zenodo.25891472), [`CITATION.cff`](CITATION.cff)) · Reconstructed maps, half-maps, masks & official wwPDB OneDep validation PDFs [`10.5281/zenodo.25140511`](https://doi.org/10.5281/zenodo.25140511) (**CC BY 4.0**).
 - **Data & Baselines:** Built and validated on public EMPIAR datasets **EMPIAR-10028** (*P. falciparum* 80S ribosome; Wong et al., *eLife* 2014), **EMPIAR-10335** (52 kDa streptavidin; Han et al., *PNAS* 2020), and **EMPIAR-10786** (NK1R–miniGs/q70 Class A GPCR; Harris et al., *Nat. Chem. Biol.* 2022). C++/CUDA baseline comparisons use [`warpem/torch-projectors`](https://github.com/warpem/torch-projectors) (`v0.13.1`).
 - **Contributing & Contact:** Open a [GitHub issue](../../issues) or PR (`python benchmarks/scripts/run_tests.py` before submitting). Contact: Gongyu Liu · [m1yahanya.yu@gmail.com](mailto:m1yahanya.yu@gmail.com) · ORCID [`0009-0003-3700-0290`](https://orcid.org/0009-0003-3700-0290).
