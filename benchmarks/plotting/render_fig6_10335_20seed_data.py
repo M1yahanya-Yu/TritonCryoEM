@@ -563,78 +563,94 @@ def render_dashboard(lang: str, data: dict) -> pathlib.Path:
     )
     ax_d = fig.add_axes([b_d[0] + 0.094, b_d[1] + 0.112, b_d[2] - 0.118, 0.256])
 
-    s0_m = 159.9 / 60.0
-    p1_m = 137.4 / 60.0
-    p2c_m = 286.7 / 60.0
-    p2d_m = 225.6 / 60.0
+    rows_k1 = data["rows_k1"]
+    s0_m = float(np.mean([r["wall_seconds"]["stage0_only"] for r in rows_k1])) / 60.0
+    p1_a_m = float(np.mean([r["wall_seconds"]["phase1_wall"] for r in rows_k1])) / 60.0
+    c1_a_m = float(np.mean([r["wall_seconds"]["phase2_c1_screen"] for r in rows_k1])) / 60.0
+    p2m_k1 = float(np.mean([r["wall_seconds"]["phase2_main"] for r in rows_k1])) / 60.0
+    tot_k1 = float(np.mean([r["wall_seconds"]["total_end_to_end"] for r in rows_k1])) / 60.0
+    tail_k1 = tot_k1 - (s0_m + p1_a_m + c1_a_m + p2m_k1)
+
+    p1_b_m = float(np.mean([r["pilot_selection"]["pilot_b_p1_s"] for r in rows_k2])) / 60.0
+    c1_b_m = float(np.mean([r["pilot_selection"]["pilot_b_c1_pass12_s"] for r in rows_k2])) / 60.0
+    p2m_k2 = float(np.mean([r["wall_seconds"]["phase2_main"] for r in rows_k2])) / 60.0
+    tot_k2 = float(np.mean([r["wall_seconds"]["total_end_to_end"] for r in rows_k2])) / 60.0
+    tail_k2 = tot_k2 - (s0_m + p1_a_m + c1_a_m + p1_b_m + c1_b_m + p2m_k2)
+
     k1_segs = [
-        ("Stage 0", s0_m, C_TEAL),
-        ("Phase 1", 136.2 / 60.0, C_SLATE),
-        ("Pass 1–2 C1", 283.6 / 60.0, C_AMBER),
-        ("Pass 3–6 Main", 189.8 / 60.0, C_NAVY),
-        ("P3 + Post", 980.1 / 60.0 - (159.9 + 136.2 + 283.6 + 189.8) / 60.0, C_PLUM),
+        ("Stage 0", s0_m, C_TEAL, False),
+        ("Start 1 P1", p1_a_m, C_SLATE, False),
+        ("Start 1 C1", c1_a_m, C_AMBER, False),
+        ("Pass 3–6", p2m_k1, C_NAVY, False),
+        ("P3 + Post", tail_k1, C_PLUM, False),
     ]
-    k2_early_m = (137.4 + 286.7) / 60.0  # 7.07 min for 2nd start (P1 + Pass 1-2 C1)
-    k2_win_tail = 1444.1 / 60.0 - (s0_m + p1_m + p2c_m + p2d_m + k2_early_m)
     k2_segs = [
-        ("Stage 0 (shared)", s0_m, C_TEAL),
-        ("Start 1 P1", p1_m, C_SLATE),
-        ("Start 1 C1", p2c_m, C_AMBER),
-        ("Start 2 (P1 + C1)", k2_early_m, "#D99B52"),
-        ("Winner Pass 3–6", p2d_m, C_NAVY),
-        ("Winner P3 + Post", k2_win_tail, C_PLUM),
+        ("Stage 0", s0_m, C_TEAL, False),
+        ("Start 1 P1", p1_a_m, C_SLATE, False),
+        ("Start 1 C1", c1_a_m, C_AMBER, False),
+        ("Start 2 P1", p1_b_m, "#769DC0", True),
+        ("Start 2 C1", c1_b_m, "#D99B52", True),
+        ("Winner Pass 3–6", p2m_k2, C_NAVY, False),
+        ("Winner P3 + Post", tail_k2, C_PLUM, False),
     ]
 
     y_k1, y_k2 = 1.0, 0.0
     bh = 0.44
 
     left = 0.0
-    for lbl, w_m, col in k1_segs:
+    for lbl, w_m, col, _ in k1_segs:
         ax_d.barh(y_k1, w_m, left=left, height=bh, color=col, edgecolor="#FFFFFF", linewidth=0.8, zorder=4)
-        if w_m >= 2.0:
-            ax_d.text(left + 0.5 * w_m, y_k1, f"{w_m:.1f}m", ha="center", va="center",
-                      fontsize=6.6, fontweight="bold", color="#FFFFFF", zorder=6)
+        ax_d.text(left + 0.5 * w_m, y_k1, f"{w_m:.1f}m", ha="center", va="center",
+                  fontsize=6.5, fontweight="bold", color="#FFFFFF", zorder=6)
         left += w_m
     ax_d.text(left + 0.45, y_k1,
               "16.3 min · 12/20 D2 (60.0%)",
-              va="center", ha="left", fontsize=7.5, fontweight="bold", color=C_TEXT, zorder=7)
+              va="center", ha="left", fontsize=7.45, fontweight="bold", color=C_TEXT, zorder=7)
 
     left = 0.0
-    early_x0, early_w = 0.0, 0.0
-    for lbl, w_m, col in k2_segs:
-        is_early = lbl == "Start 2 (P1 + C1)"
+    s2_x0, s2_x1 = None, None
+    for lbl, w_m, col, is_s2 in k2_segs:
+        if is_s2 and s2_x0 is None:
+            s2_x0 = left
         ax_d.barh(
             y_k2, w_m, left=left, height=bh, color=col,
-            edgecolor=(C_CORAL if is_early else "#FFFFFF"),
-            linewidth=(1.35 if is_early else 0.8),
-            hatch=("//" if is_early else None),
-            alpha=(0.90 if is_early else 1.0),
-            zorder=4,
+            edgecolor=(C_CORAL if is_s2 else "#FFFFFF"),
+            linewidth=(1.25 if is_s2 else 0.8),
+            hatch=("//" if is_s2 else None),
+            zorder=(5 if is_s2 else 4),
         )
-        if is_early:
-            early_x0, early_w = left, w_m
-            ax_d.text(left + 0.5 * w_m, y_k2, f"+{w_m:.1f}m", ha="center", va="center",
-                      fontsize=6.8, fontweight="bold", color="#FFFFFF",
-                      bbox=dict(boxstyle="round,pad=0.12", fc=C_AMBER, ec="none", alpha=0.92), zorder=7)
-        elif w_m >= 2.0:
-            ax_d.text(left + 0.5 * w_m, y_k2, f"{w_m:.1f}m", ha="center", va="center",
-                      fontsize=6.6, fontweight="bold", color="#FFFFFF", zorder=6)
+        txt_str = f"+{w_m:.1f}m" if is_s2 else f"{w_m:.1f}m"
+        if is_s2:
+            ax_d.text(
+                left + 0.5 * w_m, y_k2, txt_str, ha="center", va="center",
+                fontsize=6.35, fontweight="bold", color="#FFFFFF",
+                bbox=dict(boxstyle="round,pad=0.10", fc=(C_SLATE if "P1" in lbl else C_AMBER), ec="none", alpha=0.93),
+                zorder=7,
+            )
+        else:
+            ax_d.text(left + 0.5 * w_m, y_k2, txt_str, ha="center", va="center",
+                      fontsize=6.5, fontweight="bold", color="#FFFFFF", zorder=6)
         left += w_m
+        if is_s2:
+            s2_x1 = left
 
-    ax_d.annotate(
-        ("第 2 起点复用 Stage 0，跑完 P1 + C1 初筛 (+7.1m) 后择优合并"
+    yb = y_k2 - bh / 2.0 - 0.055
+    tick_h = 0.055
+    ax_d.plot([s2_x0, s2_x0, s2_x1, s2_x1], [yb + tick_h, yb, yb, yb + tick_h],
+              color=C_CORAL, lw=1.15, zorder=8)
+    s2_mid = 0.5 * (s2_x0 + s2_x1)
+    ax_d.plot([s2_mid, s2_mid], [yb, yb - 0.055], color=C_CORAL, lw=1.15, zorder=8)
+    ax_d.text(
+        s2_mid + 0.4, yb - 0.075,
+        ("第 2 白噪声起点 (复用 Stage 0): 独立 P1 (+2.3m) + Pass 1–2 C1 (+4.3m) = +6.6m"
          if is_zh else
-         "2nd start shares Stage 0 & runs P1 + Pass-2 C1 (+7.1m) before selection"),
-        xy=(early_x0 + 0.5 * early_w, y_k2 - bh / 2.0),
-        xytext=(early_x0 + 0.5 * early_w + 1.0, -0.53),
-        ha="center", va="top", fontsize=6.5, fontweight="bold", color=C_AMBER,
-        arrowprops=dict(arrowstyle="-|>", color=C_AMBER, lw=0.95),
-        zorder=8,
+         "2nd white-noise start (shared Stage 0): independent P1 (+2.3m) + Pass 1–2 C1 (+4.3m) = +6.6m"),
+        ha="center", va="top", fontsize=6.35, fontweight="bold", color=C_CORAL, zorder=8,
     )
     ax_d.text(
         left + 0.45, y_k2,
-        ("24.1 min\n19/20 D2 (95.0%)" if not is_zh else "24.1 min\n19/20 D2 (95.0%)"),
-        ha="left", va="center", fontsize=7.4, fontweight="bold", color=C_NAVY, zorder=8,
+        "24.1 min\n19/20 D2 (95.0%)",
+        ha="left", va="center", fontsize=7.35, fontweight="bold", color=C_NAVY, zorder=8,
     )
 
     ax_d.set_yticks([y_k2, y_k1])
@@ -642,7 +658,7 @@ def render_dashboard(lang: str, data: dict) -> pathlib.Path:
         ["双起点\n(K=2)", "单起点\n(K=1)"] if is_zh else ["Two-Start\n(K=2)", "Single-Start\n(K=1)"],
         fontsize=7.8, fontweight="bold",
     )
-    ax_d.set_xlim(0, 30.2)
+    ax_d.set_xlim(0, 30.5)
     ax_d.set_ylim(-0.78, 1.50)
     ax_d.set_xlabel("单张 RX 9070 XT 每种子实测墙钟耗时 (分钟, 含 128 次随机化后处理)"
                     if is_zh else
@@ -652,23 +668,23 @@ def render_dashboard(lang: str, data: dict) -> pathlib.Path:
 
     leg_handles = [
         mpatches.Patch(color=C_TEAL, label="Stage 0 (52 kDa)"),
-        mpatches.Patch(color=C_SLATE, label="Phase 1 (C1)"),
+        mpatches.Patch(color=C_SLATE, label=("Phase 1 (C1 初模)" if is_zh else "Phase 1 (C1 SGD)")),
         mpatches.Patch(color=C_AMBER, label="Pass 1–2 C1 (6Å)"),
-        mpatches.Patch(facecolor="#D99B52", edgecolor=C_CORAL, hatch="//", label=("第 2 起点 (+7.1m)" if is_zh else "2nd Start (+7.1m)")),
+        mpatches.Patch(facecolor="#D99B52", edgecolor=C_CORAL, hatch="//", label=("第 2 起点 (P1+C1, +6.6m)" if is_zh else "2nd Start (P1+C1, +6.6m)")),
         mpatches.Patch(color=C_NAVY, label=("Pass 3–6 主精修" if is_zh else "Pass 3–6 Main")),
         mpatches.Patch(color=C_PLUM, label=("P3 + 后处理" if is_zh else "P3 + Post")),
     ]
     ax_d.legend(
-        handles=leg_handles, frameon=False, fontsize=6.35,
+        handles=leg_handles, frameon=False, fontsize=6.25,
         loc="lower center", bbox_to_anchor=(0.48, 1.02),
-        ncol=3, columnspacing=0.9, handlelength=1.2, handletextpad=0.35,
+        ncol=3, columnspacing=0.85, handlelength=1.2, handletextpad=0.35,
     )
 
     _add_pill(
         ax_bg, fig, b_d[0] + 0.013, b_d[1] + 0.012, b_d[2] - 0.026, 0.036,
-        ("边际耗时 +7.7 min (+47.3%, 16.3 → 24.1 min/种子) 将盲筛 D2 锁定率从 60.0% 提升至 95.0% · 峰值显存 2.43 GiB"
+        ("净增 +7.7 min (第 2 起点 +6.6m + 7 组救活 D2 精修/后处理 +1.1m) 将盲筛 D2 率从 60.0% 提至 95.0% · 2.43 GiB"
          if is_zh else
-         "+7.7 min (+47.3%, 16.3 → 24.1 min/seed) lifts blind D2 discovery from 60.0% to 95.0% · 2.43 GiB peak VRAM"),
+         "Net +7.7 min (+6.6m 2nd start + 1.1m rescued D2 refine/FSC) lifts D2 discovery 60.0% → 95.0% · 2.43 GiB VRAM"),
         fc=C_PILL_OK, tc=C_TEAL,
     )
 
